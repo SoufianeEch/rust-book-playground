@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rust Web Server — Interactive Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="sidebar-collapsed">
+  <!-- Minimal Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button
+        id="sidebarToggleBtn"
+        class="icon-btn"
+        title="Toggle curriculum (Ctrl+B)"
+        aria-label="Toggle curriculum sidebar"
+      >
+        <i class="ph ph-sidebar-simple"></i>
+      </button>
+      <div class="breadcrumb">
+        <span class="brand-name">Rust Learn</span>
+        <i class="ph ph-caret-right sep"></i>
+        <span id="breadcrumbLesson" class="breadcrumb-current">1. Hello, Rust</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="progress-compact" title="Curriculum progress">
+        <span id="progressText">0 / 14</span>
+        <div class="progress-track"><div id="progressFill"></div></div>
+      </div>
+
+      <a
+        class="icon-btn"
+        href="https://doc.rust-lang.org/stable/rustc/index.html"
+        target="_blank"
+        rel="noreferrer"
+        title="Open rustc Book"
+        aria-label="Open rustc Book"
+      >
+        <i class="ph ph-book-open-text"></i>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Collapsible Sidebar -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Curriculum navigation">
+      <div class="sidebar-head">
+        <span class="sidebar-label">Curriculum</span>
+        <div class="sidebar-head-actions">
+          <button id="resetProgressBtn" class="text-btn" title="Reset all progress">
+            Reset
+          </button>
+          <button id="sidebarCloseBtn" class="icon-btn small" aria-label="Close sidebar">
+            <i class="ph ph-x"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav id="curriculumNav" class="curriculum-nav"></nav>
+
+      <div class="sidebar-foot">
+        <i class="ph ph-terminal-window"></i>
+        <span id="rustcBadge">rustc</span>
+      </div>
+    </aside>
+
+    <!-- Left Pane: Calm Editorial Lesson -->
+    <main id="lessonPane" class="lesson-pane">
+      <div class="lesson-container">
+        <div class="lesson-eyebrow">
+          <span id="lessonModuleTag"></span>
+          <span class="dot">·</span>
+          <span id="lessonTimeTag"></span>
+          <span id="lessonStatusBadge" class="done-badge hidden">
+            <i class="ph ph-check-circle"></i> Completed
+          </span>
+        </div>
+
+        <h1 id="lessonTitle" class="lesson-title"></h1>
+        <p id="lessonSummary" class="lesson-summary"></p>
+
+        <article id="lessonContent" class="lesson-content"></article>
+
+        <!-- Clean Challenge Section -->
+        <section class="challenge-block">
+          <div class="challenge-head">
+            <div class="challenge-title">
+              <i class="ph ph-flag-checkered"></i>
+              <h2>Challenge</h2>
+            </div>
+            <span id="challengeResultBadge" class="result-pill">Pending</span>
+          </div>
+
+          <p id="challengePrompt" class="challenge-prompt"></p>
+
+          <div id="challengeHint" class="hint-disclosure hidden"></div>
+
+          <div class="challenge-links">
+            <button id="toggleHintBtn" class="text-btn">
+              <i class="ph ph-lightbulb"></i> <span>Hint</span>
+            </button>
+            <button id="loadSolutionBtn" class="text-btn">
+              <i class="ph ph-sparkle"></i> <span>Show solution</span>
+            </button>
+            <button id="resetCodeBtn" class="text-btn">
+              <i class="ph ph-arrow-counter-clockwise"></i> <span>Reset code</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Minimal References -->
+        <section class="references-section">
+          <span class="references-label">References</span>
+          <div id="referenceList" class="reference-links"></div>
+        </section>
+
+        <!-- Clean Lesson Footer Nav -->
+        <nav class="lesson-nav-footer">
+          <button id="prevLessonBtn" class="nav-btn">
+            <i class="ph ph-arrow-left"></i>
+            <span>Previous</span>
+          </button>
+          <button id="nextLessonBtn" class="nav-btn primary">
+            <span>Next lesson</span>
+            <i class="ph ph-arrow-right"></i>
+          </button>
+        </nav>
+      </div>
+    </main>
+
+    <!-- Resizable Vertical Divider -->
+    <div id="splitVertical" class="resizer resizer-v" role="separator" aria-orientation="vertical" title="Drag to resize panes (double-click to reset)"></div>
+
+    <!-- Right Pane: Minimal Code Studio + Output -->
+    <section id="studioPane" class="studio-pane">
+      <div class="studio-header">
+        <div class="file-tab">
+          <i class="ph ph-file-code"></i>
+          <span>main.rs</span>
+          <span id="modePill" class="mode-pill">run</span>
+        </div>
+
+        <div class="studio-actions">
+          <!-- Compiler Options Popover Trigger -->
+          <div class="popover-anchor">
+            <button
+              id="compilerSettingsBtn"
+              class="icon-btn"
+              title="rustc compiler flags"
+              aria-label="rustc compiler flags"
+              aria-expanded="false"
+            >
+              <i class="ph ph-sliders-horizontal"></i>
+            </button>
+
+            <div id="compilerPopover" class="popover hidden">
+              <div class="popover-title">rustc Options</div>
+              <label class="popover-row">
+                <span>Mode</span>
+                <select id="modeSelect">
+                  <option value="run">Run binary</option>
+                  <option value="test">Test (--test)</option>
+                </select>
+              </label>
+              <label class="popover-row">
+                <span>Edition</span>
+                <select id="editionSelect">
+                  <option value="2021" selected>2021</option>
+                  <option value="2024">2024</option>
+                  <option value="2018">2018</option>
+                </select>
+              </label>
+              <label class="popover-row">
+                <span>Optimization</span>
+                <select id="optSelect">
+                  <option value="0" selected>-C opt-level=0</option>
+                  <option value="1">-C opt-level=1</option>
+                  <option value="2">-C opt-level=2</option>
+                  <option value="3">-C opt-level=3</option>
+                </select>
+              </label>
+              <label class="popover-row checkbox-row">
+                <span>Deny warnings (-D warnings)</span>
+                <input type="checkbox" id="denyWarningsCheck" />
+              </label>
+              <div id="commandPreview" class="popover-cmd">rustc main.rs --edition=2021 -C opt-level=0 -o main</div>
+            </div>
+          </div>
+
+          <button id="runBtn" class="run-btn" title="Compile & Run (Ctrl+Enter)">
+            <i class="ph ph-play"></i>
+            <span>Run</span>
+            <kbd>⌃↵</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor (Monaco mounts here; textarea is offline fallback) -->
+      <div id="editorArea" class="editor-area">
+        <div id="monacoContainer" class="monaco-container"></div>
+        <div id="fallbackEditorWrap" class="fallback-editor-wrap hidden">
+          <div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div>
+          <textarea
+            id="codeEditor"
+            class="code-editor"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="Rust code editor"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Resizable Horizontal Divider -->
+      <div id="splitHorizontal" class="resizer resizer-h" role="separator" aria-orientation="horizontal" title="Drag to resize output (double-click to reset)"></div>
+
+      <!-- Collapsible Output Console -->
+      <div id="consolePane" class="console-pane">
+        <div class="console-bar">
+          <button id="consoleToggleBtn" class="console-toggle" title="Collapse or expand output">
+            <i class="ph ph-terminal"></i>
+            <span>Output</span>
+            <span id="timingInfo" class="console-meta"></span>
+          </button>
+          <div class="console-bar-right">
+            <div id="errorCodesRow" class="error-codes-row"></div>
+            <button id="consoleChevronBtn" class="icon-btn small" aria-label="Toggle output height">
+              <i class="ph ph-caret-down"></i>
+            </button>
+          </div>
+        </div>
+        <pre id="consoleOutput" class="console-output">Press Ctrl+Enter or click Run to compile with rustc.</pre>
+      </div>
+    </section>
+  </div>
+
+  <!-- Minimal Modal for rustc --explain -->
+  <div id="explainModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="explainTitle">
+    <div class="modal-backdrop" id="explainBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-wrap">
+          <i class="ph ph-info"></i>
+          <h3 id="explainTitle">rustc --explain</h3>
+        </div>
+        <button id="closeExplainBtn" class="icon-btn small" aria-label="Close">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+      <pre id="explainBody" class="explain-body"></pre>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
