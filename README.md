@@ -1,24 +1,36 @@
 # Rust Web Server: Interactive Step-by-Step Guide
 
-An interactive local web application to learn Rust from scratch and build a multi-threaded TCP HTTP/1.1 web server, powered by your local `rustc` compiler and referencing **The Rust Programming Language Book** and the **`rustc` Book** (`https://doc.rust-lang.org/stable/rustc/index.html`).
+An interactive local web application to learn Rust from scratch and build a multi-threaded TCP HTTP/1.1 web server, powered by `rustc` and referencing **The Rust Programming Language Book** and the **`rustc` Book** (`https://doc.rust-lang.org/stable/rustc/index.html`).
 
-## Features
-- **Real Local `rustc` Execution**: Compile and run Rust code (and unit tests via `rustc --test`) directly in the browser.
-- **`rustc` Flag Controls**: Toggle `--edition`, `-C opt-level=0..3`, `--test`, and `-D warnings` with a live preview of the exact `rustc` command.
-- **Built-in `rustc --explain`**: Click any compiler error code badge (e.g., `E0382`) to read the official compiler explanation inline.
-- **14 Progressive Lessons (5 Modules)**:
-  1. Rust & `rustc` Foundations
-  2. Ownership, Borrowing & String Slices
-  3. Structs, Enums, Collections & Error Handling
-  4. Traits, Testing & Fearless Concurrency
-  5. Building a Multi-Threaded TCP HTTP/1.1 Web Server from Scratch
+## Run Locally with Docker (Recommended)
 
-## Run Locally
+```bash
+docker compose up --build
+```
 
-Requires `node` and `rustc` (no `npm install` needed).
+Then open **http://127.0.0.1:3000** in your browser.
+
+To run in the background:
+```bash
+docker compose up -d --build
+```
+
+To stop:
+```bash
+docker compose down
+```
+
+Optional: pass your Groq API key for the AI Tutor (or paste it directly inside the UI):
+```bash
+GROQ_API_KEY="gsk_..." docker compose up -d --build
+```
+
+## Run Directly Without Docker
+
+Requires local `node` and `rustc` (zero `npm install` needed):
 
 ```bash
 node server.mjs
 ```
 
-Then open [http://127.0.0.1:3000](http://127.0.0.1:3000) in your browser.
+Then open **http://127.0.0.1:3000**.

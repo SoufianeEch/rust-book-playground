@@ -16,11 +16,10 @@ COPY --chown=appuser:appuser public ./public
 
 USER appuser
 
-# Bind to all interfaces; default port 7860 works on Hugging Face Spaces
-# Render/Koyeb override PORT automatically via environment variable
+# Bind to all interfaces on port 3000 for local Docker access
 ENV HOST=0.0.0.0
-ENV PORT=7860
+ENV PORT=3000
 
-EXPOSE 7860
+EXPOSE 3000
 
 CMD ["node", "server.mjs"]
