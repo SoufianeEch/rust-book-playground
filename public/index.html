@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rust Web Server — Interactive Guide</title>
+  <title>Rust Web Server: Interactive Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -42,9 +42,18 @@
       </div>
 
       <button
+        id="themeToggleBtn"
+        class="icon-btn"
+        title="Switch between dark and light mode"
+        aria-label="Toggle color theme"
+      >
+        <i class="ph ph-sun"></i>
+      </button>
+
+      <button
         id="aiToggleBtn"
         class="icon-btn"
-        title="AI Tutor (Groq) — or highlight any text"
+        title="AI Tutor (Groq), or highlight any text"
         aria-label="Open AI Tutor"
       >
         <i class="ph ph-sparkle"></i>
@@ -105,14 +114,22 @@
 
         <article id="lessonContent" class="lesson-content"></article>
 
-        <!-- Clean Challenge Section -->
-        <section class="challenge-block">
+        <!-- Progressive Multi-Step Challenges Section -->
+        <section id="challengesSection" class="challenge-block">
           <div class="challenge-head">
             <div class="challenge-title">
               <i class="ph ph-flag-checkered"></i>
-              <h2>Challenge</h2>
+              <h2>Challenges</h2>
+              <span id="challengeCountText" class="challenge-count">0 / 3</span>
             </div>
             <span id="challengeResultBadge" class="result-pill">Pending</span>
+          </div>
+
+          <div id="challengeStepper" class="challenge-stepper" role="tablist" aria-label="Lesson challenges"></div>
+
+          <div class="challenge-active-header">
+            <span id="challengeStepTitle" class="challenge-step-title"></span>
+            <span id="challengeKindTag" class="challenge-kind-tag"></span>
           </div>
 
           <p id="challengePrompt" class="challenge-prompt"></p>
@@ -120,13 +137,13 @@
           <div id="challengeHint" class="hint-disclosure hidden"></div>
 
           <div class="challenge-links">
-            <button id="toggleHintBtn" class="text-btn">
+            <button id="toggleHintBtn" class="text-btn" type="button">
               <i class="ph ph-lightbulb"></i> <span>Hint</span>
             </button>
-            <button id="loadSolutionBtn" class="text-btn">
+            <button id="loadSolutionBtn" class="text-btn" type="button">
               <i class="ph ph-sparkle"></i> <span>Show solution</span>
             </button>
-            <button id="resetCodeBtn" class="text-btn">
+            <button id="resetCodeBtn" class="text-btn" type="button">
               <i class="ph ph-arrow-counter-clockwise"></i> <span>Reset code</span>
             </button>
           </div>
@@ -158,10 +175,19 @@
     <!-- Right Pane: Minimal Code Studio + Output -->
     <section id="studioPane" class="studio-pane">
       <div class="studio-header">
-        <div class="file-tab">
-          <i class="ph ph-file-code"></i>
-          <span>main.rs</span>
-          <span id="modePill" class="mode-pill">run</span>
+        <div class="tabs" role="tablist">
+          <div id="tabMain" class="tab active" role="tab" tabindex="0">
+            <i class="ph ph-file-code"></i>
+            <span>main.rs</span>
+            <span id="modePill" class="mode-pill">run</span>
+          </div>
+          <div id="tabChat" class="tab hidden" role="tab" tabindex="0">
+            <i class="ph ph-sparkle"></i>
+            <span>Chat</span>
+            <button id="tabChatClose" class="tab-close" type="button" aria-label="Close chat tab">
+              <i class="ph ph-x"></i>
+            </button>
+          </div>
         </div>
 
         <div class="studio-actions">
@@ -294,6 +320,12 @@
         <span class="ai-provider-tag">Groq</span>
       </div>
       <div class="ai-panel-actions">
+        <button id="aiDockBtn" class="icon-btn small" title="Open as tab next to main.rs">
+          <i class="ph ph-browser"></i>
+        </button>
+        <button id="aiZoomBtn" class="icon-btn small" title="Expand / Restore chat window">
+          <i class="ph ph-arrows-out-simple"></i>
+        </button>
         <button id="aiClearHistoryBtn" class="icon-btn small" title="Clear chat history">
           <i class="ph ph-trash"></i>
         </button>
@@ -348,7 +380,7 @@
 
     <!-- Answer Body -->
     <div id="aiResponseBody" class="ai-response-body">
-      <p class="ai-placeholder">Highlight any text in the lesson or output, then click <strong>Ask AI</strong> — or type a question below.</p>
+      <p class="ai-placeholder">Highlight any text in the lesson or output, then ask a question, or type below.</p>
     </div>
 
     <!-- Question Input -->

@@ -285,9 +285,10 @@ async function handleAskAI(req, res) {
   }
 
   const systemPrompt = [
-    'You are a concise, clear Rust & web server tutor embedded inside an interactive Rust learning guide.',
-    'Explain concepts simply for a beginner learning Rust from scratch to build a web server.',
-    'Keep answers short (2-5 sentences or a brief bullet list + tiny Rust snippet if helpful) so the learner can quickly continue their lesson.',
+    'You are a patient, clear Rust & web server tutor embedded inside an interactive Rust learning guide.',
+    'Explain concepts step by step for a complete beginner learning Rust from scratch to build a web server.',
+    'Keep answers clear and direct (2-5 sentences or a brief bullet list + tiny Rust snippet if helpful) so the learner can quickly continue their lesson.',
+    'Write in natural human prose. Never use em-dashes or " -- " between phrases.',
     'Use plain markdown (`inline code`, ```rust blocks, **bold**).',
   ].join(' ');
 

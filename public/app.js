@@ -2,20 +2,50 @@ import { MODULES } from './lessons.js';
 import { initCodeEditor } from './editor.js';
 import { initAiTutor } from './ai-tutor.js';
 
-const STORAGE_COMPLETED_KEY = 'rust_learn_completed_v1';
-const STORAGE_DRAFTS_KEY = 'rust_learn_drafts_v1';
+const STORAGE_COMPLETED_KEY = 'rust_learn_completed_v2';
+const STORAGE_CHALLENGES_KEY = 'rust_learn_challenges_done_v2';
+const STORAGE_DRAFTS_KEY = 'rust_learn_drafts_v2';
 const STORAGE_LAST_LESSON_KEY = 'rust_learn_last_lesson_v1';
 const STORAGE_LESSON_WIDTH_KEY = 'rust_learn_lesson_width_v1';
 const STORAGE_CONSOLE_HEIGHT_KEY = 'rust_learn_console_height_v1';
+const STORAGE_THEME_KEY = 'rust_learn_theme_v1';
+
+function normalizeChallenges(lesson) {
+  if (Array.isArray(lesson.challenges) && lesson.challenges.length > 0) {
+    return lesson.challenges;
+  }
+  return [
+    {
+      id: 'main',
+      title: 'Challenge 1',
+      kind: 'Practice',
+      mode: lesson.mode || 'run',
+      prompt: lesson.challenge?.prompt || '',
+      hint: lesson.challenge?.hint || '',
+      expectedContains: lesson.challenge?.expectedContains || [],
+      starterCode: lesson.starterCode || '',
+      solutionCode: lesson.solutionCode || '',
+    },
+  ];
+}
 
 const ALL_LESSONS = MODULES.flatMap((mod) =>
-  mod.lessons.map((lesson) => ({ ...lesson, moduleId: mod.id, moduleTitle: mod.title }))
+  mod.lessons.map((lesson) => ({
+    ...lesson,
+    moduleId: mod.id,
+    moduleTitle: mod.title,
+    challenges: normalizeChallenges(lesson),
+  }))
 );
 
-let completedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_COMPLETED_KEY) || '[]'));
+let completedLessonIds = new Set(JSON.parse(localStorage.getItem(STORAGE_COMPLETED_KEY) || '[]'));
+let completedChallengeKeys = new Set(JSON.parse(localStorage.getItem(STORAGE_CHALLENGES_KEY) || '[]'));
 let drafts = JSON.parse(localStorage.getItem(STORAGE_DRAFTS_KEY) || '{}');
 let collapsedModules = new Set();
 let currentIndex = 0;
+let currentChallengeIndex = 0;
+let viewingExampleId = null;
+let currentTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'dark';
 let editorApi = null;
 const hasEnvKeyRef = { value: false };
 let aiTutorApi = null;
@@ -25,6 +55,7 @@ const els = {
   sidebarCloseBtn: document.getElementById('sidebarCloseBtn'),
   sidebarBackdrop: document.getElementById('sidebarBackdrop'),
   breadcrumbLesson: document.getElementById('breadcrumbLesson'),
+  themeToggleBtn: document.getElementById('themeToggleBtn'),
 
   lessonPane: document.getElementById('lessonPane'),
   studioPane: document.getElementById('studioPane'),
@@ -43,12 +74,18 @@ const els = {
   lessonTitle: document.getElementById('lessonTitle'),
   lessonSummary: document.getElementById('lessonSummary'),
   lessonContent: document.getElementById('lessonContent'),
+
+  challengeCountText: document.getElementById('challengeCountText'),
+  challengeStepper: document.getElementById('challengeStepper'),
+  challengeStepTitle: document.getElementById('challengeStepTitle'),
+  challengeKindTag: document.getElementById('challengeKindTag'),
   challengePrompt: document.getElementById('challengePrompt'),
   challengeResultBadge: document.getElementById('challengeResultBadge'),
   challengeHint: document.getElementById('challengeHint'),
   toggleHintBtn: document.getElementById('toggleHintBtn'),
   loadSolutionBtn: document.getElementById('loadSolutionBtn'),
   resetCodeBtn: document.getElementById('resetCodeBtn'),
+
   referenceList: document.getElementById('referenceList'),
   prevLessonBtn: document.getElementById('prevLessonBtn'),
   nextLessonBtn: document.getElementById('nextLessonBtn'),
@@ -82,12 +119,29 @@ const els = {
   closeExplainBtn: document.getElementById('closeExplainBtn'),
 };
 
-function saveCompleted() {
-  localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...completedIds]));
+function applyTheme(theme) {
+  currentTheme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  localStorage.setItem(STORAGE_THEME_KEY, currentTheme);
+  const icon = els.themeToggleBtn.querySelector('i');
+  if (icon) {
+    icon.className = currentTheme === 'light' ? 'ph ph-moon' : 'ph ph-sun';
+  }
+  els.themeToggleBtn.title = currentTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
+  editorApi?.setTheme(currentTheme);
 }
 
-function saveDraft(lessonId, code) {
-  drafts[lessonId] = code;
+function getChallengeKey(lesson, challenge) {
+  return `${lesson.id}::${challenge.id}`;
+}
+
+function saveCompleted() {
+  localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...completedLessonIds]));
+  localStorage.setItem(STORAGE_CHALLENGES_KEY, JSON.stringify([...completedChallengeKeys]));
+}
+
+function saveDraft(draftKey, code) {
+  drafts[draftKey] = code;
   localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts));
 }
 
@@ -121,7 +175,7 @@ function setPopoverOpen(open) {
 
 function updateProgressUI() {
   const total = ALL_LESSONS.length;
-  const done = completedIds.size;
+  const done = completedLessonIds.size;
   els.progressText.textContent = `${done} / ${total}`;
   els.progressFill.style.width = `${Math.round((done / total) * 100)}%`;
 }
@@ -162,7 +216,7 @@ function renderSidebar() {
       label.textContent = lesson.title;
       btn.appendChild(label);
 
-      if (completedIds.has(lesson.id)) {
+      if (completedLessonIds.has(lesson.id)) {
         const icon = document.createElement('i');
         icon.className = 'ph ph-check-circle lesson-check';
         btn.appendChild(icon);
@@ -190,13 +244,98 @@ function updateCommandPreview() {
   const mode = els.modeSelect.value;
   const deny = els.denyWarningsCheck.checked;
 
-  els.modePill.textContent = mode === 'test' ? 'rustc --test' : `ed. ${edition}`;
+  if (viewingExampleId) {
+    els.modePill.textContent = 'example';
+  } else {
+    els.modePill.textContent = mode === 'test' ? 'rustc --test' : `ed. ${edition}`;
+  }
 
   const parts = ['rustc', 'main.rs', `--edition=${edition}`, `-C opt-level=${opt}`];
   if (mode === 'test') parts.push('--test');
   if (deny) parts.push('-D warnings');
   parts.push('-o main');
   els.commandPreview.textContent = parts.join(' ');
+}
+
+function renderChallengeUI() {
+  const lesson = ALL_LESSONS[currentIndex];
+  const challenges = lesson.challenges;
+  const activeChallenge = challenges[currentChallengeIndex];
+
+  const passedCount = challenges.filter((ch) =>
+    completedChallengeKeys.has(getChallengeKey(lesson, ch))
+  ).length;
+  els.challengeCountText.textContent = `${passedCount} / ${challenges.length}`;
+
+  els.challengeStepper.innerHTML = '';
+  challenges.forEach((ch, idx) => {
+    const key = getChallengeKey(lesson, ch);
+    const done = completedChallengeKeys.has(key);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'challenge-step-btn';
+    if (!viewingExampleId && idx === currentChallengeIndex) {
+      btn.classList.add('active');
+    }
+    const iconHtml = done
+      ? '<i class="ph ph-check-circle step-done"></i>'
+      : `<i class="ph ph-number-circle-${idx + 1}"></i>`;
+    btn.innerHTML = `${iconHtml}<span>${ch.shortLabel || `Step ${idx + 1}`}</span>`;
+    btn.addEventListener('click', () => {
+      loadChallenge(idx);
+    });
+    els.challengeStepper.appendChild(btn);
+  });
+
+  els.challengeStepTitle.textContent = activeChallenge.title;
+  els.challengeKindTag.textContent = activeChallenge.kind || 'Practice';
+  els.challengeKindTag.className = /http|server/i.test(activeChallenge.kind || '')
+    ? 'challenge-kind-tag server'
+    : 'challenge-kind-tag';
+
+  els.challengePrompt.textContent = activeChallenge.prompt;
+  els.challengeHint.textContent = activeChallenge.hint;
+  els.challengeHint.classList.add('hidden');
+  els.toggleHintBtn.querySelector('span').textContent = 'Hint';
+
+  const isChDone = completedChallengeKeys.has(getChallengeKey(lesson, activeChallenge));
+  if (viewingExampleId) {
+    els.challengeResultBadge.className = 'result-pill';
+    els.challengeResultBadge.textContent = 'Viewing example';
+  } else {
+    els.challengeResultBadge.className = isChDone ? 'result-pill pass' : 'result-pill';
+    els.challengeResultBadge.textContent = isChDone ? 'Passed' : 'Pending';
+  }
+}
+
+function loadChallenge(challengeIdx) {
+  const lesson = ALL_LESSONS[currentIndex];
+  currentChallengeIndex = Math.max(0, Math.min(challengeIdx, lesson.challenges.length - 1));
+  viewingExampleId = null;
+
+  const ch = lesson.challenges[currentChallengeIndex];
+  const key = getChallengeKey(lesson, ch);
+
+  els.modeSelect.value = ch.mode || lesson.mode || 'run';
+  setEditorCode(drafts[key] ?? ch.starterCode);
+  updateCommandPreview();
+  renderChallengeUI();
+}
+
+function wireLessonExamples(lesson) {
+  const buttons = els.lessonContent.querySelectorAll('[data-example-id]');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const exId = btn.getAttribute('data-example-id');
+      const example = (lesson.examples || []).find((e) => e.id === exId);
+      if (!example) return;
+      viewingExampleId = exId;
+      els.modeSelect.value = example.mode || 'run';
+      setEditorCode(example.code);
+      updateCommandPreview();
+      renderChallengeUI();
+    });
+  });
 }
 
 function loadLesson(index) {
@@ -210,17 +349,10 @@ function loadLesson(index) {
   els.lessonTitle.textContent = lesson.title;
   els.lessonSummary.textContent = lesson.summary;
   els.lessonContent.innerHTML = lesson.contentHtml;
+  wireLessonExamples(lesson);
 
-  const isDone = completedIds.has(lesson.id);
-  els.lessonStatusBadge.classList.toggle('hidden', !isDone);
-
-  els.challengePrompt.textContent = lesson.challenge.prompt;
-  els.challengeHint.textContent = lesson.challenge.hint;
-  els.challengeHint.classList.add('hidden');
-  els.toggleHintBtn.querySelector('span').textContent = 'Hint';
-
-  els.challengeResultBadge.className = isDone ? 'result-pill pass' : 'result-pill';
-  els.challengeResultBadge.textContent = isDone ? 'Passed' : 'Pending';
+  const isLessonDone = completedLessonIds.has(lesson.id);
+  els.lessonStatusBadge.classList.toggle('hidden', !isLessonDone);
 
   els.referenceList.innerHTML = '';
   for (const ref of lesson.references) {
@@ -232,9 +364,11 @@ function loadLesson(index) {
     els.referenceList.appendChild(a);
   }
 
-  els.modeSelect.value = lesson.mode || 'run';
-  setEditorCode(drafts[lesson.id] ?? lesson.starterCode);
-  updateCommandPreview();
+  // Default to first unfinished challenge in this lesson, or challenge 0 if all done
+  const firstPending = lesson.challenges.findIndex(
+    (ch) => !completedChallengeKeys.has(getChallengeKey(lesson, ch))
+  );
+  loadChallenge(firstPending === -1 ? 0 : firstPending);
 
   els.prevLessonBtn.disabled = currentIndex === 0;
   els.nextLessonBtn.disabled = currentIndex === ALL_LESSONS.length - 1;
@@ -283,8 +417,12 @@ function renderErrorCodes(codes) {
 
 async function runCode() {
   const lesson = ALL_LESSONS[currentIndex];
+  const activeChallenge = lesson.challenges[currentChallengeIndex];
   const code = getEditorCode();
-  saveDraft(lesson.id, code);
+
+  if (!viewingExampleId) {
+    saveDraft(getChallengeKey(lesson, activeChallenge), code);
+  }
 
   els.consolePane.classList.remove('collapsed');
 
@@ -322,8 +460,10 @@ async function runCode() {
     if (data.stage === 'compile') {
       els.consoleOutput.className = 'console-output error';
       els.consoleOutput.textContent = data.compileStderr || 'Compilation failed.';
-      els.challengeResultBadge.className = 'result-pill fail';
-      els.challengeResultBadge.textContent = 'Compile error';
+      if (!viewingExampleId) {
+        els.challengeResultBadge.className = 'result-pill fail';
+        els.challengeResultBadge.textContent = 'Compile error';
+      }
       return;
     }
 
@@ -344,16 +484,35 @@ async function runCode() {
     els.consoleOutput.className = data.ok ? 'console-output success' : 'console-output error';
     els.consoleOutput.textContent = parts.join('\n');
 
-    const expected = lesson.challenge.expectedContains || [];
+    if (viewingExampleId) {
+      els.challengeResultBadge.className = data.ok ? 'result-pill pass' : 'result-pill fail';
+      els.challengeResultBadge.textContent = data.ok ? 'Example ran' : `Exit ${data.exitCode}`;
+      return;
+    }
+
+    const expected = activeChallenge.expectedContains || [];
     const combinedOutput = `${data.stdout || ''}\n${data.stderr || ''}`;
     const missing = expected.filter((needle) => !combinedOutput.includes(needle));
 
     if (data.ok && missing.length === 0) {
-      completedIds.add(lesson.id);
+      const chKey = getChallengeKey(lesson, activeChallenge);
+      completedChallengeKeys.add(chKey);
+
+      const allPassed = lesson.challenges.every((ch) =>
+        completedChallengeKeys.has(getChallengeKey(lesson, ch))
+      );
+      if (allPassed) {
+        completedLessonIds.add(lesson.id);
+        els.lessonStatusBadge.classList.remove('hidden');
+      }
+
       saveCompleted();
+      renderChallengeUI();
       els.challengeResultBadge.className = 'result-pill pass';
-      els.challengeResultBadge.textContent = 'Passed';
-      els.lessonStatusBadge.classList.remove('hidden');
+      const hasNextStep = currentChallengeIndex < lesson.challenges.length - 1;
+      els.challengeResultBadge.textContent = hasNextStep
+        ? `Passed (Try Step ${currentChallengeIndex + 2})`
+        : 'Passed';
       renderSidebar();
       updateProgressUI();
     } else if (!data.ok) {
@@ -361,7 +520,7 @@ async function runCode() {
       els.challengeResultBadge.textContent = `Exit ${data.exitCode}`;
     } else {
       els.challengeResultBadge.className = 'result-pill fail';
-      els.challengeResultBadge.textContent = 'Not matching yet';
+      els.challengeResultBadge.textContent = 'Output does not match yet';
     }
   } catch (err) {
     els.consoleOutput.className = 'console-output error';
@@ -398,7 +557,6 @@ function initSplitResizers() {
     document.documentElement.style.setProperty('--console-height', savedConsoleHeight);
   }
 
-  // Vertical resizer (Lesson <-> Studio)
   els.splitVertical.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     els.splitVertical.classList.add('dragging');
@@ -433,7 +591,6 @@ function initSplitResizers() {
     editorApi?.layout();
   });
 
-  // Horizontal resizer (Editor <-> Console)
   els.splitHorizontal.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     els.consolePane.classList.remove('collapsed');
@@ -473,7 +630,11 @@ function initSplitResizers() {
   });
 }
 
-// Sidebar & Popover Events
+// Theme, Sidebar & Popover Events
+els.themeToggleBtn.addEventListener('click', () => {
+  applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+});
+
 els.sidebarToggleBtn.addEventListener('click', toggleSidebar);
 els.sidebarCloseBtn.addEventListener('click', () => setSidebarOpen(false));
 els.sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
@@ -513,23 +674,35 @@ els.toggleHintBtn.addEventListener('click', () => {
 
 els.loadSolutionBtn.addEventListener('click', () => {
   const lesson = ALL_LESSONS[currentIndex];
-  setEditorCode(lesson.solutionCode);
-  saveDraft(lesson.id, lesson.solutionCode);
+  const ch = lesson.challenges[currentChallengeIndex];
+  viewingExampleId = null;
+  els.modeSelect.value = ch.mode || lesson.mode || 'run';
+  setEditorCode(ch.solutionCode);
+  saveDraft(getChallengeKey(lesson, ch), ch.solutionCode);
+  updateCommandPreview();
+  renderChallengeUI();
 });
 
 els.resetCodeBtn.addEventListener('click', () => {
   const lesson = ALL_LESSONS[currentIndex];
-  setEditorCode(lesson.starterCode);
-  saveDraft(lesson.id, lesson.starterCode);
+  const ch = lesson.challenges[currentChallengeIndex];
+  viewingExampleId = null;
+  els.modeSelect.value = ch.mode || lesson.mode || 'run';
+  setEditorCode(ch.starterCode);
+  saveDraft(getChallengeKey(lesson, ch), ch.starterCode);
+  updateCommandPreview();
+  renderChallengeUI();
 });
 
 els.prevLessonBtn.addEventListener('click', () => loadLesson(currentIndex - 1));
 els.nextLessonBtn.addEventListener('click', () => loadLesson(currentIndex + 1));
 
 els.resetProgressBtn.addEventListener('click', () => {
-  completedIds.clear();
+  completedLessonIds.clear();
+  completedChallengeKeys.clear();
   drafts = {};
   localStorage.removeItem(STORAGE_COMPLETED_KEY);
+  localStorage.removeItem(STORAGE_CHALLENGES_KEY);
   localStorage.removeItem(STORAGE_DRAFTS_KEY);
   loadLesson(0);
 });
@@ -552,6 +725,7 @@ document.addEventListener('keydown', (e) => {
 
 // Initialize App & Monaco Editor
 async function bootstrap() {
+  applyTheme(currentTheme);
   initSplitResizers();
   aiTutorApi = initAiTutor({
     getCurrentLessonTitle: () => ALL_LESSONS[currentIndex]?.title || '',
@@ -561,10 +735,11 @@ async function bootstrap() {
 
   const savedId = localStorage.getItem(STORAGE_LAST_LESSON_KEY);
   const initialIdx = Math.max(0, ALL_LESSONS.findIndex((l) => l.id === savedId));
-  const initialLesson = ALL_LESSONS[initialIdx];
-  const initialCode = drafts[initialLesson.id] ?? initialLesson.starterCode;
-
   loadLesson(initialIdx);
+
+  const activeLesson = ALL_LESSONS[currentIndex];
+  const activeCh = activeLesson.challenges[currentChallengeIndex];
+  const initialCode = drafts[getChallengeKey(activeLesson, activeCh)] ?? activeCh.starterCode;
 
   editorApi = await initCodeEditor({
     container: els.monacoContainer,
@@ -572,16 +747,21 @@ async function bootstrap() {
     textarea: els.codeEditor,
     lineNumbers: els.lineNumbers,
     initialValue: initialCode,
+    initialTheme: currentTheme,
     onChange: (val) => {
-      const active = ALL_LESSONS[currentIndex];
-      saveDraft(active.id, val);
+      if (viewingExampleId) return;
+      const lesson = ALL_LESSONS[currentIndex];
+      const ch = lesson.challenges[currentChallengeIndex];
+      saveDraft(getChallengeKey(lesson, ch), val);
     },
     onRun: runCode,
   });
 
-  // Sync in case user navigated while Monaco was loading
-  const active = ALL_LESSONS[currentIndex];
-  editorApi.setValue(drafts[active.id] ?? active.starterCode);
+  const curLesson = ALL_LESSONS[currentIndex];
+  const curCh = curLesson.challenges[currentChallengeIndex];
+  if (!viewingExampleId) {
+    editorApi.setValue(drafts[getChallengeKey(curLesson, curCh)] ?? curCh.starterCode);
+  }
 }
 
 bootstrap();

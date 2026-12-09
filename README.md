@@ -1,4 +1,4 @@
-# Rust Web Server — Interactive Step-by-Step Guide
+# Rust Web Server: Interactive Step-by-Step Guide
 
 An interactive local web application to learn Rust from scratch and build a multi-threaded TCP HTTP/1.1 web server, powered by your local `rustc` compiler and referencing **The Rust Programming Language Book** and the **`rustc` Book** (`https://doc.rust-lang.org/stable/rustc/index.html`).
 

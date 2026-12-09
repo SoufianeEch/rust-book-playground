@@ -48,6 +48,12 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
     quickAskExpandBtn: document.getElementById('quickAskExpandBtn'),
 
     aiPanel: document.getElementById('aiPanel'),
+    aiZoomBtn: document.getElementById('aiZoomBtn'),
+    aiDockBtn: document.getElementById('aiDockBtn'),
+    tabMain: document.getElementById('tabMain'),
+    tabChat: document.getElementById('tabChat'),
+    tabChatClose: document.getElementById('tabChatClose'),
+    studioPane: document.getElementById('studioPane'),
     aiClearHistoryBtn: document.getElementById('aiClearHistoryBtn'),
     aiKeyToggleBtn: document.getElementById('aiKeyToggleBtn'),
     aiCloseBtn: document.getElementById('aiCloseBtn'),
@@ -146,7 +152,7 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
   function renderChatHistory() {
     if (chatHistory.length === 0) {
       els.aiResponseBody.innerHTML =
-        '<p class="ai-placeholder">Highlight any text in the lesson or output to ask quickly — or type a question below.</p>';
+        '<p class="ai-placeholder">Highlight any text in the lesson or output to ask quickly, or type a question below.</p>';
       return;
     }
 
@@ -165,9 +171,43 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
     els.aiResponseBody.scrollTop = els.aiResponseBody.scrollHeight;
   }
 
+  function isDocked() {
+    return els.aiPanel.classList.contains('docked');
+  }
+
+  function selectTab(which) {
+    const chat = which === 'chat' && isDocked();
+    els.tabChat.classList.toggle('active', chat);
+    els.tabMain.classList.toggle('active', !chat);
+    els.aiPanel.classList.toggle('tab-hidden', !chat);
+    els.aiToggleBtn.classList.toggle('active', chat);
+    if (chat) els.aiQuestionInput.focus();
+  }
+
+  function dockPanel() {
+    setPanelZoomed(false);
+    els.studioPane.appendChild(els.aiPanel);
+    els.aiPanel.classList.add('docked');
+    els.tabChat.classList.remove('hidden');
+    els.aiDockBtn.querySelector('i').className = 'ph ph-picture-in-picture';
+    els.aiDockBtn.title = 'Pop out as floating window';
+    selectTab('chat');
+  }
+
+  function undockPanel() {
+    document.body.appendChild(els.aiPanel);
+    els.aiPanel.classList.remove('docked', 'tab-hidden');
+    els.tabChat.classList.add('hidden');
+    els.tabMain.classList.add('active');
+    els.tabChat.classList.remove('active');
+    els.aiDockBtn.querySelector('i').className = 'ph ph-browser';
+    els.aiDockBtn.title = 'Open as tab next to main.rs';
+  }
+
   function openPanel() {
     hideQuickPopup();
     els.aiPanel.classList.remove('hidden');
+    if (isDocked()) selectTab('chat');
     els.aiToggleBtn.classList.add('active');
     updateKeyStatus();
     renderChatHistory();
@@ -176,7 +216,42 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
     }
   }
 
+  function clampQuickPopupPosition(anchorRect = null) {
+    if (els.quickAskPopup.classList.contains('hidden')) return;
+    const pad = 12;
+    const popupRect = els.quickAskPopup.getBoundingClientRect();
+    const w = popupRect.width || Math.min(360, window.innerWidth - pad * 2);
+    const h = popupRect.height || 90;
+
+    let left = parseFloat(els.quickAskPopup.style.left) || pad;
+    let top = parseFloat(els.quickAskPopup.style.top) || pad;
+
+    if (anchorRect) {
+      left = anchorRect.left + anchorRect.width / 2 - w / 2;
+      const belowTop = anchorRect.bottom + 10;
+      const aboveTop = anchorRect.top - h - 10;
+      top = belowTop + h <= window.innerHeight - pad ? belowTop : Math.max(pad, aboveTop);
+    }
+
+    left = Math.max(pad, Math.min(window.innerWidth - w - pad, left));
+    top = Math.max(pad, Math.min(window.innerHeight - h - pad, top));
+
+    els.quickAskPopup.style.left = `${Math.round(left)}px`;
+    els.quickAskPopup.style.top = `${Math.round(top)}px`;
+  }
+
+  function setPanelZoomed(zoomed) {
+    els.aiPanel.classList.toggle('zoomed', zoomed);
+    const icon = els.aiZoomBtn.querySelector('i');
+    if (icon) {
+      icon.className = zoomed ? 'ph ph-arrows-in-simple' : 'ph ph-arrows-out-simple';
+    }
+    els.aiZoomBtn.title = zoomed ? 'Restore compact chat' : 'Expand chat window';
+  }
+
   function closePanel() {
+    undockPanel();
+    setPanelZoomed(false);
     els.aiPanel.classList.add('hidden');
     els.aiToggleBtn.classList.remove('active');
   }
@@ -246,6 +321,7 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
     els.quickAskAnswerWrap.classList.remove('hidden');
     els.quickAskAnswer.innerHTML = '<p class="ai-placeholder">Thinking...</p>';
     quickHasAnswered = true;
+    clampQuickPopupPosition();
 
     try {
       const answer = await requestGroq({
@@ -254,11 +330,13 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
       });
 
       els.quickAskAnswer.innerHTML = renderSimpleMarkdown(answer);
+      clampQuickPopupPosition();
       chatHistory.push({ role: 'user', text: q, quote: quickSelectionText });
       chatHistory.push({ role: 'assistant', text: answer });
       setContext(quickSelectionText);
     } catch (err) {
       els.quickAskAnswer.innerHTML = `<p class="ai-error">${escapeHtml(err.message)}</p>`;
+      clampQuickPopupPosition();
     } finally {
       els.quickAskSendBtn.disabled = false;
     }
@@ -335,15 +413,12 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
       els.quickAskAnswerWrap.classList.add('hidden');
       els.quickAskInput.value = '';
 
-      const popupW = Math.min(360, window.innerWidth - 24);
-      const left = Math.max(12, Math.min(window.innerWidth - popupW - 12, rect.left + rect.width / 2 - popupW / 2));
-      const top = Math.min(window.innerHeight - 90, rect.bottom + 10);
-
-      els.quickAskPopup.style.left = `${left}px`;
-      els.quickAskPopup.style.top = `${top}px`;
       els.quickAskPopup.classList.remove('hidden');
+      clampQuickPopupPosition(rect);
     }, 10);
   });
+
+  window.addEventListener('resize', () => clampQuickPopupPosition());
 
   // Dismiss quick popup when clicking outside
   document.addEventListener('mousedown', (e) => {
@@ -373,7 +448,9 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
 
   // Topbar sparkle button toggles full AI panel
   els.aiToggleBtn.addEventListener('click', () => {
-    if (els.aiPanel.classList.contains('hidden')) {
+    if (isDocked()) {
+      selectTab(els.aiPanel.classList.contains('tab-hidden') ? 'chat' : 'main');
+    } else if (els.aiPanel.classList.contains('hidden')) {
       openPanel();
       els.aiQuestionInput.focus();
     } else {
@@ -382,6 +459,22 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
   });
 
   els.aiCloseBtn.addEventListener('click', closePanel);
+  els.aiDockBtn.addEventListener('click', () => {
+    if (isDocked()) {
+      undockPanel();
+    } else {
+      dockPanel();
+    }
+  });
+  els.tabMain.addEventListener('click', () => selectTab('main'));
+  els.tabChat.addEventListener('click', () => selectTab('chat'));
+  els.tabChatClose.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePanel();
+  });
+  els.aiZoomBtn.addEventListener('click', () => {
+    setPanelZoomed(!els.aiPanel.classList.contains('zoomed'));
+  });
   els.aiClearHistoryBtn.addEventListener('click', () => {
     chatHistory = [];
     renderChatHistory();
@@ -431,7 +524,7 @@ export function initAiTutor({ getCurrentLessonTitle, hasEnvKeyRef }) {
 
   return {
     closePanel: () => {
-      closePanel();
+      if (!isDocked()) closePanel();
       hideQuickPopup();
     },
     updateKeyStatus,

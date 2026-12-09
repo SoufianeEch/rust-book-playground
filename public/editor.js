@@ -76,7 +76,7 @@ const RUST_COMPLETIONS = [
   { label: 'read_line', kind: 'Method', insertText: 'read_line(&mut ${1:buf})', detail: 'Read line into String buffer', snippet: true },
 ];
 
-function defineRustTheme(monaco) {
+function defineRustThemes(monaco) {
   monaco.editor.defineTheme('rust-studio-dark', {
     base: 'vs-dark',
     inherit: true,
@@ -118,6 +118,50 @@ function defineRustTheme(monaco) {
       'editorWidget.border': '#ffffff1c',
       'scrollbarSlider.background': '#ffffff14',
       'scrollbarSlider.hoverBackground': '#ffffff24',
+    },
+  });
+
+  monaco.editor.defineTheme('rust-studio-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: '', foreground: '161920', background: 'f3f4f6' },
+      { token: 'comment', foreground: '767e8f', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'c93f12', fontStyle: 'medium' },
+      { token: 'keyword.type', foreground: '0550ae' },
+      { token: 'type', foreground: '0550ae' },
+      { token: 'type.identifier', foreground: '0550ae' },
+      { token: 'string', foreground: '116329' },
+      { token: 'string.escape', foreground: '953800' },
+      { token: 'number', foreground: '953800' },
+      { token: 'number.float', foreground: '953800' },
+      { token: 'operator', foreground: '3e4554' },
+      { token: 'delimiter', foreground: '505766' },
+      { token: 'attribute', foreground: '6639ba' },
+      { token: 'meta', foreground: '6639ba' },
+      { token: 'identifier', foreground: '161920' },
+    ],
+    colors: {
+      'editor.background': '#f3f4f6',
+      'editor.foreground': '#161920',
+      'editor.lineHighlightBackground': '#e9ecf1',
+      'editor.lineHighlightBorder': '#00000000',
+      'editorLineNumber.foreground': '#9aa1b2',
+      'editorLineNumber.activeForeground': '#3e4554',
+      'editorCursor.foreground': '#d64919',
+      'editor.selectionBackground': '#d6491928',
+      'editor.inactiveSelectionBackground': '#0f172a10',
+      'editorIndentGuide.background1': '#0f172a12',
+      'editorIndentGuide.activeBackground1': '#0f172a28',
+      'editorSuggestWidget.background': '#ffffff',
+      'editorSuggestWidget.border': '#0f172a22',
+      'editorSuggestWidget.selectedBackground': '#d649191a',
+      'editorSuggestWidget.foreground': '#161920',
+      'editorSuggestWidget.highlightForeground': '#c93f12',
+      'editorWidget.background': '#ffffff',
+      'editorWidget.border': '#0f172a22',
+      'scrollbarSlider.background': '#0f172a1c',
+      'scrollbarSlider.hoverBackground': '#0f172a30',
     },
   });
 }
@@ -191,10 +235,11 @@ function createFallbackEditor({ textarea, lineNumbers, onChange, onRun }) {
       updateLineNumbers();
     },
     layout: () => {},
+    setTheme: () => {},
   };
 }
 
-export function initCodeEditor({ container, fallbackWrap, textarea, lineNumbers, initialValue, onChange, onRun }) {
+export function initCodeEditor({ container, fallbackWrap, textarea, lineNumbers, initialValue, initialTheme = 'dark', onChange, onRun }) {
   return new Promise((resolve) => {
     const useFallback = () => {
       container.classList.add('hidden');
@@ -218,14 +263,14 @@ export function initCodeEditor({ container, fallbackWrap, textarea, lineNumbers,
 
       window.require(['vs/editor/editor.main'], (monaco) => {
         clearTimeout(fallbackTimer);
-        defineRustTheme(monaco);
+        defineRustThemes(monaco);
         registerRustCompletions(monaco);
 
         let suppressChange = false;
         const editor = monaco.editor.create(container, {
           value: initialValue,
           language: 'rust',
-          theme: 'rust-studio-dark',
+          theme: initialTheme === 'light' ? 'rust-studio-light' : 'rust-studio-dark',
           fontFamily: "'IBM Plex Mono', ui-monospace, monospace",
           fontSize: 13,
           lineHeight: 22,
@@ -287,6 +332,9 @@ export function initCodeEditor({ container, fallbackWrap, textarea, lineNumbers,
             suppressChange = false;
           },
           layout: () => editor.layout(),
+          setTheme: (theme) => {
+            monaco.editor.setTheme(theme === 'light' ? 'rust-studio-light' : 'rust-studio-dark');
+          },
         });
       }, () => {
         clearTimeout(fallbackTimer);
