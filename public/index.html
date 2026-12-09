@@ -41,6 +41,15 @@
         <div class="progress-track"><div id="progressFill"></div></div>
       </div>
 
+      <button
+        id="aiToggleBtn"
+        class="icon-btn"
+        title="AI Tutor (Groq) — or highlight any text"
+        aria-label="Open AI Tutor"
+      >
+        <i class="ph ph-sparkle"></i>
+      </button>
+
       <a
         class="icon-btn"
         href="https://doc.rust-lang.org/stable/rustc/index.html"
@@ -249,6 +258,112 @@
       </div>
     </section>
   </div>
+
+  <!-- Quick Inline Popup on Text Selection -->
+  <div id="quickAskPopup" class="quick-ask-popup hidden" role="dialog" aria-label="Quick AI Ask">
+    <div id="quickAskQuote" class="quick-ask-quote"></div>
+    <form id="quickAskForm" class="quick-ask-bar">
+      <i class="ph ph-sparkle quick-ask-icon"></i>
+      <input
+        id="quickAskInput"
+        type="text"
+        placeholder="Ask about selection... (Enter)"
+        autocomplete="off"
+      />
+      <button id="quickAskSendBtn" class="quick-ask-send" type="submit" aria-label="Ask">
+        <i class="ph ph-arrow-up"></i>
+      </button>
+    </form>
+    <div id="quickAskAnswerWrap" class="quick-ask-answer-wrap hidden">
+      <div id="quickAskAnswer" class="quick-ask-answer"></div>
+      <div class="quick-ask-footer">
+        <span class="quick-ask-hint">Click input to continue in chat</span>
+        <button id="quickAskExpandBtn" class="text-btn" type="button">
+          <i class="ph ph-chat-circle-text"></i> <span>Open chat</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Floating AI Tutor Panel (Groq) -->
+  <aside id="aiPanel" class="ai-panel hidden" aria-label="AI Rust Tutor">
+    <div class="ai-panel-head">
+      <div class="ai-panel-title">
+        <i class="ph ph-sparkle"></i>
+        <span>Rust Tutor</span>
+        <span class="ai-provider-tag">Groq</span>
+      </div>
+      <div class="ai-panel-actions">
+        <button id="aiClearHistoryBtn" class="icon-btn small" title="Clear chat history">
+          <i class="ph ph-trash"></i>
+        </button>
+        <button id="aiKeyToggleBtn" class="icon-btn small" title="Groq API key &amp; model">
+          <i class="ph ph-key"></i>
+        </button>
+        <button id="aiCloseBtn" class="icon-btn small" aria-label="Close AI Tutor">
+          <i class="ph ph-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Groq Key Settings (shown only when toggled or missing key) -->
+    <div id="aiKeyDrawer" class="ai-key-drawer hidden">
+      <label class="ai-key-label">
+        <span>Groq API Key</span>
+        <input
+          id="groqKeyInput"
+          type="password"
+          placeholder="gsk_..."
+          autocomplete="off"
+        />
+      </label>
+      <label class="ai-key-label">
+        <span>Model</span>
+        <select id="groqModelSelect">
+          <option value="llama-3.3-70b-versatile" selected>llama-3.3-70b-versatile</option>
+          <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (fastest)</option>
+          <option value="qwen/qwen3-32b">qwen/qwen3-32b</option>
+        </select>
+      </label>
+      <div class="ai-key-foot">
+        <span id="aiKeyStatus" class="ai-key-status">Stored locally in browser</span>
+        <button id="saveGroqKeyBtn" class="ai-save-btn" type="button">Save</button>
+      </div>
+    </div>
+
+    <!-- Highlighted Snippet Context -->
+    <div id="aiContextWrap" class="ai-context-wrap hidden">
+      <div class="ai-context-quote" id="aiContextText"></div>
+      <button id="aiClearContextBtn" class="icon-btn small" title="Clear highlighted text">
+        <i class="ph ph-x"></i>
+      </button>
+    </div>
+
+    <!-- Quick Prompt Chips -->
+    <div class="ai-chips">
+      <button class="ai-chip" data-prompt="Explain this simply in 2-3 sentences.">Explain simply</button>
+      <button class="ai-chip" data-prompt="Why does this matter for a Rust web server?">Web server relevance</button>
+      <button class="ai-chip" data-prompt="Show a tiny 5-line Rust example of this.">Tiny example</button>
+    </div>
+
+    <!-- Answer Body -->
+    <div id="aiResponseBody" class="ai-response-body">
+      <p class="ai-placeholder">Highlight any text in the lesson or output, then click <strong>Ask AI</strong> — or type a question below.</p>
+    </div>
+
+    <!-- Question Input -->
+    <form id="aiForm" class="ai-form">
+      <input
+        id="aiQuestionInput"
+        type="text"
+        placeholder="Ask a follow-up question..."
+        autocomplete="off"
+      />
+      <button id="aiSendBtn" class="ai-send-btn" type="submit" aria-label="Send question">
+        <i class="ph ph-paper-plane-right"></i>
+      </button>
+    </form>
+  </aside>
 
   <!-- Minimal Modal for rustc --explain -->
   <div id="explainModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="explainTitle">

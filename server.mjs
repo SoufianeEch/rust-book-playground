@@ -215,9 +215,115 @@ async function handleInfo(res) {
       rustcVersion: stdout.trim(),
       editions: [...ALLOWED_EDITIONS],
       optLevels: [...ALLOWED_OPT_LEVELS],
+      hasEnvGroqKey: Boolean(process.env.GROQ_API_KEY),
     });
   } catch {
     return sendJson(res, 500, { error: 'rustc not found in PATH' });
+  }
+}
+
+async function handleGroqModels(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, 400, { error: err.message });
+  }
+
+  const apiKey = (typeof body.apiKey === 'string' && body.apiKey.trim()) || process.env.GROQ_API_KEY || '';
+  if (!apiKey) {
+    return sendJson(res, 401, { error: 'Missing Groq API key.' });
+  }
+
+  try {
+    const groqRes = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const data = await groqRes.json();
+    if (!groqRes.ok) {
+      return sendJson(res, groqRes.status, {
+        error: data?.error?.message || `Groq API error (${groqRes.status})`,
+      });
+    }
+
+    const excluded = /whisper|tts|playai|guard|prompt-guard|safeguard|orpheus/i;
+    const models = (data?.data || [])
+      .map((m) => m.id)
+      .filter((id) => typeof id === 'string' && !excluded.test(id))
+      .sort();
+
+    return sendJson(res, 200, { models });
+  } catch (err) {
+    return sendJson(res, 502, { error: `Failed to fetch Groq models: ${err.message}` });
+  }
+}
+
+async function handleAskAI(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, 400, { error: err.message });
+  }
+
+  const apiKey = (typeof body.apiKey === 'string' && body.apiKey.trim()) || process.env.GROQ_API_KEY || '';
+  if (!apiKey) {
+    return sendJson(res, 401, {
+      error: 'Missing Groq API key. Add your key in the AI panel or set GROQ_API_KEY in your environment.',
+    });
+  }
+
+  const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim() : '';
+  const question = typeof body.question === 'string' ? body.question.trim() : '';
+  const lessonTitle = typeof body.lessonTitle === 'string' ? body.lessonTitle.trim() : '';
+  const model = typeof body.model === 'string' && body.model.trim()
+    ? body.model.trim()
+    : 'llama-3.3-70b-versatile';
+
+  if (!selectedText && !question) {
+    return sendJson(res, 400, { error: 'Highlight some text or enter a question.' });
+  }
+
+  const systemPrompt = [
+    'You are a concise, clear Rust & web server tutor embedded inside an interactive Rust learning guide.',
+    'Explain concepts simply for a beginner learning Rust from scratch to build a web server.',
+    'Keep answers short (2-5 sentences or a brief bullet list + tiny Rust snippet if helpful) so the learner can quickly continue their lesson.',
+    'Use plain markdown (`inline code`, ```rust blocks, **bold**).',
+  ].join(' ');
+
+  const userPromptParts = [];
+  if (lessonTitle) userPromptParts.push(`Current lesson: ${lessonTitle}`);
+  if (selectedText) userPromptParts.push(`Highlighted text:\n"""\n${selectedText.slice(0, 1500)}\n"""`);
+  userPromptParts.push(`Question: ${question || 'Explain this clearly and briefly.'}`);
+
+  try {
+    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        max_tokens: 550,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPromptParts.join('\n\n') },
+        ],
+      }),
+    });
+
+    const data = await groqRes.json();
+    if (!groqRes.ok) {
+      const msg = data?.error?.message || `Groq API error (${groqRes.status})`;
+      return sendJson(res, groqRes.status, { error: msg });
+    }
+
+    const answer = data?.choices?.[0]?.message?.content?.trim() || 'No response returned.';
+    return sendJson(res, 200, { answer, model });
+  } catch (err) {
+    return sendJson(res, 502, { error: `Failed to reach Groq API: ${err.message}` });
   }
 }
 
@@ -258,6 +364,12 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'POST' && reqUrl.pathname === '/api/run') {
     return handleRun(req, res);
+  }
+  if (req.method === 'POST' && reqUrl.pathname === '/api/ask') {
+    return handleAskAI(req, res);
+  }
+  if (req.method === 'POST' && reqUrl.pathname === '/api/groq-models') {
+    return handleGroqModels(req, res);
   }
   if (req.method === 'GET') {
     return serveStatic(reqUrl, res);

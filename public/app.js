@@ -1,5 +1,6 @@
 import { MODULES } from './lessons.js';
 import { initCodeEditor } from './editor.js';
+import { initAiTutor } from './ai-tutor.js';
 
 const STORAGE_COMPLETED_KEY = 'rust_learn_completed_v1';
 const STORAGE_DRAFTS_KEY = 'rust_learn_drafts_v1';
@@ -16,6 +17,8 @@ let drafts = JSON.parse(localStorage.getItem(STORAGE_DRAFTS_KEY) || '{}');
 let collapsedModules = new Set();
 let currentIndex = 0;
 let editorApi = null;
+const hasEnvKeyRef = { value: false };
+let aiTutorApi = null;
 
 const els = {
   sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
@@ -377,6 +380,8 @@ async function fetchInfo() {
     if (data.rustcVersion) {
       els.rustcBadge.textContent = data.rustcVersion;
     }
+    hasEnvKeyRef.value = Boolean(data.hasEnvGroqKey);
+    aiTutorApi?.updateKeyStatus();
   } catch {
     els.rustcBadge.textContent = 'rustc offline';
   }
@@ -541,12 +546,17 @@ document.addEventListener('keydown', (e) => {
     closeExplainModal();
     setPopoverOpen(false);
     setSidebarOpen(false);
+    aiTutorApi?.closePanel();
   }
 });
 
 // Initialize App & Monaco Editor
 async function bootstrap() {
   initSplitResizers();
+  aiTutorApi = initAiTutor({
+    getCurrentLessonTitle: () => ALL_LESSONS[currentIndex]?.title || '',
+    hasEnvKeyRef,
+  });
   fetchInfo();
 
   const savedId = localStorage.getItem(STORAGE_LAST_LESSON_KEY);
