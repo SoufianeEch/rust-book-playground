@@ -63,26 +63,29 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Chapter 10 of The Rust Book introduces two tools that work hand in hand: <strong>Traits</strong> and <strong>Generics</strong>. If you have used interfaces in TypeScript, Java, or Go, a Rust <code>trait</code> fills the exact same role: it defines a set of methods that different types can agree to support.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How <code>trait</code> defines shared methods across different structs.</li>
+            <li>How to implement a trait with <code>impl Trait for Type</code>.</li>
+            <li>How generic functions (<code>&lt;T: Trait&gt;</code>) work with zero runtime cost.</li>
+          </ul>
+        </div>
 
-        <h3>1. Defining and Implementing a <code>trait</code></h3>
-        <p>First you declare the method signatures inside a <code>trait</code> block (ending with a semicolon instead of a body):</p>
+        <h3>Defining &amp; Implementing a <code>trait</code></h3>
+        <p>A <strong>trait</strong> (Chapter 10.2) is like an interface: it lists method signatures that any type can implement.</p>
         <pre><code>trait Summary {
     fn summarize(&amp;self) -&gt; String;
-}</code></pre>
-        <p>Then you implement that trait for any struct using <code>impl TraitName for StructName</code>:</p>
-        <pre><code>impl Summary for Post {
+}
+
+impl Summary for Post {
     fn summarize(&amp;self) -&gt; String {
         format!("@{}: {}", self.username, self.content)
     }
 }</code></pre>
 
-        <h3>2. Generics and Trait Bounds (<code>&lt;T: Summary&gt;</code>)</h3>
-        <p>Suppose you want one function <code>notify</code> that accepts <em>any</em> type (whether an <code>Article</code>, a <code>Post</code>, or a future type) as long as it implements <code>Summary</code>. You introduce a type placeholder <code>&lt;T: Summary&gt;</code> right after the function name (or use the shorter syntax <code>item: &amp;impl Summary</code>):</p>
-        <pre><code>fn notify&lt;T: Summary&gt;(item: &amp;T) {
-    println!("Breaking news! {}", item.summarize());
-}</code></pre>
-        <p>At compile time, <code>rustc</code> generates specialized machine code for each concrete type you pass in (a process called <em>monomorphization</em>), so generics in Rust have zero runtime performance cost!</p>
+        <h3>Generic Functions with Trait Bounds</h3>
+        <p><code>fn notify&lt;T: Summary&gt;(item: &amp;T)</code> accepts <em>any</em> type <code>T</code> that implements <code>Summary</code>. At compile time, <code>rustc</code> specializes the code for each type so there is zero runtime overhead.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -94,6 +97,14 @@ fn main() {
           <pre><code>trait Summary {
     fn summarize(&amp;self) -&gt; String;
 }</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Declare shared behavior with <code>trait Name { fn m(&amp;self); }</code>.</li>
+            <li>Accept any implementing type with <code>fn f&lt;T: Name&gt;(x: &amp;T)</code>.</li>
+          </ul>
         </div>
       `,
       challenges: [
@@ -316,22 +327,17 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>This lesson pairs two chapters from The Rust Book that complement each other constantly: <strong>Closures &amp; Iterators</strong> (Chapter 13) and <strong>Automated Tests</strong> (Chapter 11).</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Inline anonymous functions using closure syntax <code>|x| x * 2</code>.</li>
+            <li>Chaining <code>.filter()</code>, <code>.map()</code>, and <code>.collect()</code> on iterators.</li>
+            <li>Writing built-in unit tests with <code>#[test]</code> and <code>rustc --test</code>.</li>
+          </ul>
+        </div>
 
-        <h3>1. Closures (<code>|x| x + 1</code>)</h3>
-        <p>A <strong>closure</strong> is a short anonymous function you can save in a variable or pass directly into another function. Instead of parentheses <code>fn(x: i32)</code>, closures put their parameters between vertical bars <code>|x|</code>:</p>
-        <pre><code>let double = |x: i32| x * 2;
-println!("{}", double(4)); // 8</code></pre>
-        <p>Unlike regular <code>fn</code> functions, closures can <strong>capture variables from the scope around them</strong> (and usually infer parameter types automatically).</p>
-
-        <h3>2. Iterator Pipelines (<code>.map</code>, <code>.filter</code>, <code>.collect</code>)</h3>
-        <p>Closures shine when paired with iterators to process a sequence of items step by step:</p>
-        <ul>
-          <li><code>vec.iter()</code> borrows each item; <code>vec.into_iter()</code> takes ownership of each item; <code>text.split('&amp;')</code> yields <code>&amp;str</code> slices.</li>
-          <li><code>.filter(|x| condition)</code> keeps only items where the closure returns <code>true</code>.</li>
-          <li><code>.map(|x| new_val)</code> transforms each item into a new value.</li>
-          <li><code>.collect()</code> gathers the results back into a collection like <code>Vec&lt;T&gt;</code> (iterators in Rust are <em>lazy</em>, meaning nothing runs until you consume them with <code>.collect()</code>, <code>.sum()</code>, or a <code>for</code> loop!).</li>
-        </ul>
+        <h3>Closures &amp; Iterator Pipelines</h3>
+        <p>A <strong>closure</strong> puts its parameters between vertical pipes <code>|x|</code> and can capture variables from the surrounding scope. Iterators are lazy: nothing runs until you call <code>.collect()</code> or loop over them.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -347,13 +353,16 @@ println!("{}", double(4)); // 8</code></pre>
     .collect();</code></pre>
         </div>
 
-        <h3>3. Writing Unit Tests with <code>#[test]</code> and <code>rustc --test</code></h3>
-        <p>In Rust, you do not need any external testing library to write unit tests! You simply put <code>#[test]</code> above a function and use <code>assert_eq!(left, right);</code> to verify two values match:</p>
-        <pre><code>#[test]
-fn it_adds_two() {
-    assert_eq!(2 + 2, 4);
-}</code></pre>
-        <p>When compiled with the <code>rustc --test</code> flag (which Step 2 and Step 3 below enable automatically!), <code>rustc</code> replaces <code>main()</code> with a built-in test runner that executes every <code>#[test]</code> function and reports how many passed or failed.</p>
+        <h3>Built-In Unit Tests (<code>#[test]</code>)</h3>
+        <p>Mark any function with <code>#[test]</code> and check values with <code>assert_eq!(left, right);</code>. Compiling with <code>rustc --test</code> (enabled automatically in Steps 2 and 3) runs every test and prints a pass/fail summary.</p>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Closures: <code>|param| expression</code>.</li>
+            <li>Tests: <code>#[test] fn my_test() { assert_eq!(a, b); }</code>.</li>
+          </ul>
+        </div>
       `,
       challenges: [
         {
@@ -519,17 +528,20 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>A single-threaded server can only handle one visitor at a time. To serve many visitors simultaneously, Chapter 16 of The Rust Book teaches <strong>Fearless Concurrency</strong>: the exact same ownership rules you learned in Module 2 stop multi-threaded data races <em>at compile time</em>!</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Spawning OS threads with <code>thread::spawn(move || ...)</code> and <code>.join()</code>.</li>
+            <li>Sending data between threads using <code>mpsc::channel()</code>.</li>
+            <li>Sharing mutable state safely across threads with <code>Arc&lt;Mutex&lt;T&gt;&gt;</code>.</li>
+          </ul>
+        </div>
 
-        <h3>1. Spawning Threads &amp; <code>move</code> Closures</h3>
-        <ul>
-          <li><code>thread::spawn(|| { ... })</code> launches a new operating-system thread and returns a <code>JoinHandle</code>.</li>
-          <li>Calling <code>handle.join().unwrap();</code> waits for that thread to finish before <code>main()</code> exits.</li>
-          <li>Why do we almost always write <code>thread::spawn(<strong>move</strong> || { ... })</code>? Because a background thread might outlive the function that spawned it! Adding the keyword <code>move</code> in front of <code>||</code> tells Rust to move ownership of captured variables into the thread safely instead of borrowing short-lived stack references.</li>
-        </ul>
+        <h3>Threads &amp; <code>move</code> Closures</h3>
+        <p><code>thread::spawn</code> runs a closure on a new OS thread and returns a handle you wait on with <code>.join().unwrap()</code>. Adding <code>move</code> before <code>||</code> transfers ownership of captured variables into the thread so they cannot dangle.</p>
 
-        <h3>2. Message Passing with <code>mpsc::channel()</code></h3>
-        <p><code>let (tx, rx) = mpsc::channel();</code> creates a one-way pipe between threads: <code>tx</code> is the transmitter (sender) and <code>rx</code> is the receiver. One thread calls <code>tx.send(value)</code>, transferring ownership of <code>value</code> across to whichever thread calls <code>rx.recv()</code>.</p>
+        <h3>Message Passing with <code>mpsc::channel()</code></h3>
+        <p><code>let (tx, rx) = mpsc::channel();</code> creates a sender (<code>tx</code>) and receiver (<code>rx</code>) to pass ownership of values cleanly between threads.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -544,26 +556,33 @@ thread::spawn(move || {
 });</code></pre>
         </div>
 
-        <h3>3. Sharing Mutable Data Safely: <code>Mutex&lt;T&gt;</code> and <code>Arc&lt;T&gt;</code></h3>
-        <p>What if four worker threads all need to share and update the same counter (or pull jobs from the same channel receiver)? Recall Ownership Rule #2: normally a value has only <em>one</em> owner. Rust provides two building blocks in <code>std::sync</code> that combine like Lego bricks:</p>
+        <h3>Shared Mutable State: <code>Arc&lt;Mutex&lt;T&gt;&gt;</code></h3>
         <table class="syntax-table">
           <thead>
             <tr>
               <th>Type</th>
-              <th>What it solves</th>
+              <th>Role</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>Mutex&lt;T&gt;</code></td>
-              <td>Short for <em>mutual exclusion</em>. It guards a value so only <strong>one thread at a time</strong> can access it. To read or edit the value inside, a thread must call <code>let mut guard = mutex.lock().unwrap();</code> and modify it with the dereference star <code>*guard += 1;</code>. When <code>guard</code> goes out of scope, the lock unlocks automatically!</td>
+              <td>Ensures only one thread edits the value at a time. Call <code>.lock().unwrap()</code> and update via <code>*guard += 1</code>. Unlocks automatically on scope exit.</td>
             </tr>
             <tr>
               <td><code>Arc&lt;T&gt;</code></td>
-              <td>Short for <em>Atomically Reference Counted</em>. Wrapping a value in <code>Arc::new(...)</code> lets <strong>multiple threads co-own</strong> the same heap allocation safely. Calling <code>Arc::clone(&amp;shared)</code> creates another pointer to the exact same data (incrementing a thread-safe reference count) that you can <code>move</code> into a new thread!</td>
+              <td>Atomic reference counter allowing multiple threads to co-own the same value via <code>Arc::clone(&amp;shared)</code>.</td>
             </tr>
           </tbody>
         </table>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Use <code>thread::spawn(move || ...)</code> and call <code>handle.join().unwrap()</code>.</li>
+            <li>Combine <code>Arc::clone(&amp;x)</code> + <code>x.lock().unwrap()</code> to share mutable state safely.</li>
+          </ul>
+        </div>
       `,
       challenges: [
         {

@@ -322,6 +322,51 @@ function loadChallenge(challengeIdx) {
   renderChallengeUI();
 }
 
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const RUST_TOKEN_RE =
+  /(\/\/[^\n]*|r#"(?:[\s\S]*?)"#|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])'|\b(?:fn|let|mut|const|struct|enum|impl|trait|for|in|if|else|match|loop|while|break|return|use|pub|type|move|where|as|dyn|self|Self|true|false)\b|\b(?:i8|i16|i32|i64|u8|u16|u32|u64|usize|isize|f32|f64|bool|char|str|String|Vec|HashMap|Option|Some|None|Result|Ok|Err|Box|Arc|Mutex|TcpListener|TcpStream|BufReader|Drop)\b|\b[a-z_][a-z0-9_]*!|\#\[[^\]]+\]|\b\d[\d_]*(?:\.\d+)?\b)/g;
+
+function highlightRustCode(raw) {
+  let out = '';
+  let lastIndex = 0;
+  RUST_TOKEN_RE.lastIndex = 0;
+  let match;
+  while ((match = RUST_TOKEN_RE.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      out += escapeHtml(raw.slice(lastIndex, match.index));
+    }
+    const tok = match[0];
+    let cls = 'tok-kw';
+    if (tok.startsWith('//')) cls = 'tok-comment';
+    else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith('r#"')) cls = 'tok-str';
+    else if (tok.startsWith('#[') || tok.endsWith('!')) cls = 'tok-macro';
+    else if (/^\d/.test(tok)) cls = 'tok-num';
+    else if (/^(?:[A-Z]|i8|i16|i32|i64|u8|u16|u32|u64|usize|isize|f32|f64|bool|char|str)$/.test(tok)) cls = 'tok-type';
+    out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+    lastIndex = RUST_TOKEN_RE.lastIndex;
+  }
+  if (lastIndex < raw.length) {
+    out += escapeHtml(raw.slice(lastIndex));
+  }
+  return out;
+}
+
+function highlightLessonCodeBlocks() {
+  const blocks = els.lessonContent.querySelectorAll('pre code');
+  blocks.forEach((codeEl) => {
+    if (codeEl.classList.contains('no-highlight')) return;
+    const raw = codeEl.textContent || '';
+    if (!raw.trim()) return;
+    codeEl.innerHTML = highlightRustCode(raw);
+  });
+}
+
 function wireLessonExamples(lesson) {
   const buttons = els.lessonContent.querySelectorAll('[data-example-id]');
   buttons.forEach((btn) => {
@@ -349,6 +394,7 @@ function loadLesson(index) {
   els.lessonTitle.textContent = lesson.title;
   els.lessonSummary.textContent = lesson.summary;
   els.lessonContent.innerHTML = lesson.contentHtml;
+  highlightLessonCodeBlocks();
   wireLessonExamples(lesson);
 
   const isLessonDone = completedLessonIds.has(lesson.id);

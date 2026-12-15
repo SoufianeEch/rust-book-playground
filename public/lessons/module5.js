@@ -30,27 +30,27 @@ export const MODULE_5 = {
         },
       ],
       contentHtml: `
-        <p>You now know variables, functions, ownership, references, slices, structs, enums, <code>Option</code>, <code>Result</code>, collections, traits, closures, tests, and threads. Chapter 20 of The Rust Book brings all of those pieces together to build a real web server from scratch!</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>The exact plain-text layout of HTTP/1.1 requests and responses.</li>
+            <li>How to parse request lines with <code>.lines()</code> and <code>.split_whitespace()</code>.</li>
+            <li>How tuple matching <code>match (method, path)</code> routes URLs cleanly.</li>
+          </ul>
+        </div>
 
-        <h3>1. HTTP Is Just Formatted Plain Text</h3>
-        <p>Beginners often think HTTP is a mysterious binary format. In HTTP/1.1, a browser literally sends plain UTF-8 lines separated by <code>\r\n</code> (carriage return + line feed), ending the headers with one blank line (<code>\r\n\r\n</code>):</p>
-        <pre><code>GET /hello HTTP/1.1\r\n
+        <h3>HTTP/1.1 Is Plain Text</h3>
+        <p>A browser sends plain UTF-8 lines separated by <code>\r\n</code>, ending the headers with a blank line (<code>\r\n\r\n</code>):</p>
+        <pre><code class="no-highlight">GET /hello HTTP/1.1\r\n
 Host: 127.0.0.1:7878\r\n
-User-Agent: Mozilla/5.0\r\n
 \r\n</code></pre>
-        <ul>
-          <li><strong>Line 1 (The Request-Line):</strong> <code>METHOD PATH VERSION</code>, such as <code>GET /hello HTTP/1.1</code>.</li>
-          <li><strong>Header Lines:</strong> <code>Key: Value</code> pairs until the blank line.</li>
-        </ul>
 
-        <h3>2. Anatomy of an HTTP/1.1 Response</h3>
-        <p>Your server replies over the exact same socket with plain text in this exact layout:</p>
-        <pre><code>HTTP/1.1 200 OK\r\n
-Content-Type: text/html; charset=utf-8\r\n
+        <p>Your server replies with a status line, headers (including <code>Content-Length</code>), a blank line, and the body:</p>
+        <pre><code class="no-highlight">HTTP/1.1 200 OK\r\n
+Content-Type: text/html\r\n
 Content-Length: 19\r\n
 \r\n
 &lt;h1&gt;Hello Rust!&lt;/h1&gt;</code></pre>
-        <p>Notice two essential details: <code>Content-Length</code> tells the browser the exact byte length (<code>body.len()</code>) of the body, and the blank line <code>\r\n\r\n</code> separates the headers from the body.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -62,14 +62,21 @@ Content-Length: 19\r\n
           <pre><code>let tokens: Vec&lt;&amp;str&gt; = first_line.split_whitespace().collect();</code></pre>
         </div>
 
-        <h3>3. Matching Tuples for Clean Routing</h3>
-        <p>Once you extract <code>method</code> and <code>path</code>, Rust lets you <code>match</code> on a two-item tuple <code>(method, path)</code> directly:</p>
+        <h3>Routing with Tuple <code>match</code></h3>
         <pre><code>match (method, path) {
     ("GET", "/") =&gt; (200, "OK", "Welcome home"),
     ("GET", "/health") =&gt; (200, "OK", "Healthy"),
     _ =&gt; (404, "NOT FOUND", "Page not found"),
 }</code></pre>
-        <p>Notice raw string literals like <code>r#"{"ok":true}"#</code>: wrapping a string in <code>r#"..."#</code> lets you write double quotes inside JSON or HTML without escaping every quote with backslashes!</p>
+        <p>Raw strings like <code>r#"{"ok":true}"#</code> let you include double quotes without escaping them.</p>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Parse line 1 into <code>(method, path)</code> and dispatch with <code>match</code>.</li>
+            <li>Always separate HTTP headers from the body with <code>\r\n\r\n</code>.</li>
+          </ul>
+        </div>
       `,
       challenges: [
         {
@@ -288,13 +295,19 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Welcome to the final lesson! Here we connect your HTTP parser and concurrency skills to real operating-system networking from <code>std::net</code>, following Chapter 20 of The Rust Book piece by piece.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Accepting real TCP connections with <code>TcpListener</code> and <code>TcpStream</code>.</li>
+            <li>Packaging closures as heap jobs with <code>Box&lt;dyn FnOnce() + Send + 'static&gt;</code>.</li>
+            <li>Shutting down worker threads gracefully with the <code>Drop</code> trait.</li>
+          </ul>
+        </div>
 
-        <h3>1. How <code>TcpListener</code> and <code>TcpStream</code> Work</h3>
+        <h3>TCP Sockets in <code>std::net</code></h3>
         <ul>
-          <li><code>TcpListener::bind("127.0.0.1:7878")</code> opens a TCP socket waiting for connections on your machine. (In a playground where tests run and exit automatically, binding to port <code>"127.0.0.1:0"</code> asks Linux to assign an available port automatically, which we read with <code>listener.local_addr()</code>.)</li>
-          <li><code>listener.incoming()</code> yields an iterator of <code>Result&lt;TcpStream, io::Error&gt;</code> connections.</li>
-          <li>Each <code>TcpStream</code> is a live two-way byte connection with a client: we wrap it in <code>BufReader::new(&amp;stream)</code> to read lines with <code>.read_line(...)</code>, and call <code>stream.write_all(response.as_bytes())</code> to send bytes back!</li>
+          <li><code>TcpListener::bind("127.0.0.1:0")</code> binds a local TCP port (port <code>0</code> asks the OS for any free port).</li>
+          <li>Each incoming <code>TcpStream</code> is a two-way socket: wrap it in <code>BufReader::new(&amp;stream)</code> to read lines and call <code>stream.write_all(...)</code> to send bytes back.</li>
         </ul>
 
         <div class="example-box">
@@ -308,37 +321,37 @@ fn main() {
 let mut client = TcpStream::connect(addr).unwrap();</code></pre>
         </div>
 
-        <h3>2. Understanding Every New Syntax Piece in Chapter 20's <code>ThreadPool</code></h3>
-        <p>Rather than spawning unlimited threads (which could crash a server if 10,000 requests arrive at once), Chapter 20.2 builds a fixed-size <strong>ThreadPool</strong> of worker threads waiting for jobs over an <code>mpsc</code> channel. Two lines in Chapter 20 look advanced at first glance, so let us unpack every single word:</p>
+        <h3>Chapter 20's <code>ThreadPool</code> Building Blocks</h3>
         <table class="syntax-table">
           <thead>
             <tr>
-              <th>Chapter 20 Syntax</th>
-              <th>What every part means</th>
+              <th>Syntax</th>
+              <th>What it does</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>type Job = Box&lt;dyn FnOnce() + Send + 'static&gt;;</code></td>
-              <td>
-                <code>type Job = ...</code> creates a short nickname for a longer type.<br>
-                <code>Box&lt;...&gt;</code> puts a closure on the heap so closures of different sizes fit in one channel.<br>
-                <code>dyn FnOnce()</code> means "any closure that takes no arguments and runs once".<br>
-                <code>+ Send + 'static</code> promises the closure is safe to send across threads and does not borrow temporary local variables.
-              </td>
+              <td><code>Box&lt;dyn FnOnce() + Send + 'static&gt;</code></td>
+              <td>Heap-allocated one-shot closure that is safe to send to a worker thread.</td>
             </tr>
             <tr>
               <td><code>impl Drop for ThreadPool</code></td>
-              <td>
-                Chapter 20.3 implements Rust's special <code>Drop</code> trait. Whenever a <code>ThreadPool</code> variable goes out of scope at the closing <code>}</code>, Rust automatically calls <code>fn drop(&amp;mut self)</code>! Inside <code>drop</code>, we close the channel sender (<code>drop(self.sender.take())</code>) so workers finish their loop, and call <code>worker.join()</code> on each worker so no in-progress request is cut off mid-response.
-              </td>
+              <td>Runs automatically when the pool leaves scope, closing the channel and joining every worker thread cleanly.</td>
             </tr>
           </tbody>
         </table>
 
         <div class="callout">
-          <strong>Running Your Server Outside This Playground</strong>
-          Once you pass Step 3 below, you can run <code>cargo new my_server</code> on your computer, paste the Step 3 code into <code>src/main.rs</code>, change <code>"127.0.0.1:0"</code> to <code>"127.0.0.1:7878"</code>, remove <code>.take(3)</code> and the test client loop, run <code>cargo run</code>, and visit <code>http://127.0.0.1:7878</code> directly in your browser!
+          <strong>Running Outside This Playground</strong>
+          Run <code>cargo new my_server</code>, paste Step 3 into <code>src/main.rs</code>, change <code>127.0.0.1:0</code> to <code>127.0.0.1:7878</code>, remove <code>.take(3)</code> and the test client loop, then run <code>cargo run</code>!
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li><code>TcpListener</code> accepts streams; <code>ThreadPool</code> dispatches each stream over an <code>mpsc</code> channel.</li>
+            <li><code>Drop</code> guarantees clean shutdown with no dropped in-flight responses.</li>
+          </ul>
         </div>
       `,
       challenges: [

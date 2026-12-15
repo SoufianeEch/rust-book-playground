@@ -30,36 +30,47 @@ export const MODULE_2 = {
         },
       ],
       contentHtml: `
-        <p>Chapter 4 of The Rust Book covers <strong>Ownership</strong>, the single most distinctive feature of Rust. Most languages manage memory in one of two ways: either a background Garbage Collector pauses your program to clean up unused memory (Java, Go, JavaScript, Python), or the programmer has to allocate and free memory manually, risking crashes and security bugs (C, C++).</p>
-        <p>Rust uses a third approach: memory is managed through a set of ownership rules checked at compile time by <code>rustc</code>. When your program runs, those checks add zero runtime slowdown.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Why Stack values (<code>i32</code>) copy while Heap values (<code>String</code>) move.</li>
+            <li>The 3 Ownership rules that eliminate garbage collection.</li>
+            <li>How to fix error <code>E0382</code> using <code>.clone()</code>.</li>
+          </ul>
+        </div>
 
-        <h3>1. Stack vs. Heap (Why <code>i32</code> and <code>String</code> Behave Differently)</h3>
+        <p>Chapter 4 of The Rust Book introduces <strong>Ownership</strong>. Instead of a garbage collector or manual memory freeing, <code>rustc</code> checks three ownership rules at compile time with zero runtime cost.</p>
+
+        <div class="callout">
+          <strong>The Three Rules of Ownership</strong>
+          1. Every value has a single variable called its <strong>owner</strong>.<br>
+          2. There can only be <strong>one owner at a time</strong>.<br>
+          3. When the owner leaves scope (reaches <code>}</code>), the value is automatically freed.
+        </div>
+
+        <h3>Stack vs. Heap</h3>
         <ul>
-          <li><strong>The Stack</strong> stores values whose exact size is fixed and known at compile time, like <code>i32</code>, <code>bool</code>, or hardcoded string literals like <code>"hello"</code>. Copying a 4-byte integer on the stack is instant.</li>
-          <li><strong>The Heap</strong> stores data that can grow, shrink, or comes from user input at runtime (such as text typed by a user or read from a network socket). Rust's growable text type is <code>String</code>, created with <code>String::from("hello")</code>.</li>
+          <li><strong>Stack:</strong> Fixed-size values known at compile time (<code>i32</code>, <code>bool</code>, <code>char</code>). Copying them is instant.</li>
+          <li><strong>Heap:</strong> Growable runtime data like <code>String::from("hello")</code>.</li>
         </ul>
 
-        <h3>2. The Three Rules of Ownership</h3>
-        <ol>
-          <li>Every value in Rust has a variable called its <strong>owner</strong>.</li>
-          <li>There can only be <strong>one owner at a time</strong>.</li>
-          <li>When the owner goes out of scope (reaches the closing <code>}</code> of its block), Rust automatically frees (drops) the memory.</li>
-        </ol>
+        <h3>What Is a Move?</h3>
+        <p>Assigning a <code>String</code> to another variable (or passing it to a function) <strong>moves</strong> ownership instead of copying heap memory. Using the old variable triggers error <code>E0382</code>.</p>
 
-        <h3>3. What Is a "Move"?</h3>
-        <p>Watch what happens when you assign one <code>String</code> variable to another:</p>
-        <pre><code>let s1 = String::from("hello");
-let s2 = s1; // Ownership of the heap text MOVES from s1 to s2!
-// println!("{}", s1); // Compile Error E0382: value borrowed here after move</code></pre>
-        <p>Why did <code>s1</code> become invalid? If both <code>s1</code> and <code>s2</code> owned the same heap memory, then at the closing <code>}</code> Rust would try to free that exact memory <em>twice</em> (a dangerous bug called a double free). Instead, Rust invalidates <code>s1</code> as soon as ownership transfers to <code>s2</code>.</p>
-        <p>The exact same move happens when you pass a <code>String</code> into a function: <code>takes_ownership(s1);</code> moves <code>s1</code> into the function parameter!</p>
-
-        <h3>4. Keeping Access: Returning Ownership or Calling <code>.clone()</code></h3>
-        <p>Before learning references in the next lesson, The Rust Book shows two basic ways to keep using heap data:</p>
-        <ul>
-          <li>Call <code>s1.clone()</code> to explicitly duplicate the heap data so both variables own their own independent copy.</li>
-          <li>Or have a function return the <code>String</code> back out so the caller regains ownership.</li>
-        </ul>
+        <div class="compare-grid">
+          <div class="compare-card bad">
+            <div class="compare-head"><i class="ph ph-x-circle"></i> Won't compile (E0382)</div>
+            <pre><code>let s1 = String::from("hi");
+let s2 = s1;
+println!("{}", s1); // Moved!</code></pre>
+          </div>
+          <div class="compare-card good">
+            <div class="compare-head"><i class="ph ph-check-circle"></i> Compiles</div>
+            <pre><code>let s1 = String::from("hi");
+let s2 = s1.clone();
+println!("{} {}", s1, s2);</code></pre>
+          </div>
+        </div>
 
         <div class="example-box">
           <div class="example-head">
@@ -69,10 +80,18 @@ let s2 = s1; // Ownership of the heap text MOVES from s1 to s2!
             </button>
           </div>
           <pre><code>let x = 5;
-let y = x; // i32 implements Copy: x is still valid
+let y = x; // i32 copies automatically
 
 let s1 = String::from("hello");
-let s2 = s1.clone(); // Explicit heap copy: both s1 and s2 are valid</code></pre>
+let s2 = s1.clone(); // Explicit heap copy</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Numbers copy; heap types like <code>String</code> move ownership.</li>
+            <li>Use <code>.clone()</code> when you explicitly want two independent heap copies.</li>
+          </ul>
         </div>
       `,
       challenges: [
@@ -208,21 +227,27 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Cloning a <code>String</code> every time you call a helper function would waste memory and slow your program down. Chapters 4.2 and 4.3 of The Rust Book solve this cleanly with <strong>References</strong> and <strong>Slices</strong>.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How to borrow data read-only with <code>&amp;T</code> and mutably with <code>&amp;mut T</code>.</li>
+            <li>The golden borrowing rule that prevents data races.</li>
+            <li>The difference between owned <code>String</code> and borrowed <code>&amp;str</code> slices.</li>
+          </ul>
+        </div>
 
-        <h3>1. Borrowing with <code>&amp;</code> (Shared References)</h3>
-        <p>An ampersand <code>&amp;</code> creates a <strong>reference</strong>, which lets you refer to a value without taking ownership of it. The Rust Book calls the action of creating a reference <strong>borrowing</strong> (just like in real life: if someone owns a book, you can borrow it to read it, and when you finish, they still own it).</p>
-        <pre><code>let s1 = String::from("hello");
-let len = calculate_length(&amp;s1); // Pass &amp;s1 instead of s1
-println!("{} is {} bytes", s1, len); // s1 is STILL valid here!</code></pre>
+        <div class="callout analogy">
+          <strong>Mental Model: Borrowing a Book</strong>
+          If a friend owns a book, you can borrow it to read without taking ownership. When you finish, they still own it. In Rust, creating a reference with <code>&amp;</code> is called <strong>borrowing</strong>.
+        </div>
 
-        <h3>2. Mutable References (<code>&amp;mut</code>) and the Golden Rule</h3>
-        <p>Regular references (<code>&amp;T</code>) are read-only. If a function needs to modify borrowed data, the variable must be <code>let mut</code>, you pass <code>&amp;mut s</code>, and the parameter type is <code>&amp;mut String</code>.</p>
-        <p>To prevent data corruption bugs at compile time, Rust enforces <strong>one golden borrowing rule</strong> at any given moment in a scope:</p>
-        <ul>
-          <li>You can have <strong>any number of read-only references</strong> (<code>&amp;T</code>) at the same time, <strong>OR</strong></li>
-          <li>You can have <strong>at most one mutable reference</strong> (<code>&amp;mut T</code>), with zero other readers or writers active at the same time.</li>
-        </ul>
+        <h3>Shared (<code>&amp;T</code>) vs. Mutable (<code>&amp;mut T</code>) References</h3>
+        <p>Pass <code>&amp;val</code> to let a function read a value without moving it. Pass <code>&amp;mut val</code> (on a <code>let mut</code> variable) to let a function edit it in place.</p>
+
+        <div class="callout pitfall">
+          <strong>The Golden Borrowing Rule</strong>
+          In any scope, you can have <strong>many read-only <code>&amp;T</code> references</strong> at once, OR <strong>only one <code>&amp;mut T</code> reference</strong>, never both at the same time.
+        </div>
 
         <div class="example-box">
           <div class="example-head">
@@ -235,23 +260,22 @@ println!("{} is {} bytes", s1, len); // s1 is STILL valid here!</code></pre>
 add_exclamation(&amp;mut greeting);</code></pre>
         </div>
 
-        <h3>3. String Slices (<code>&amp;str</code>) vs. <code>String</code></h3>
-        <p>Beginners often wonder: why does Rust have both <code>String</code> and <code>&amp;str</code>? Here is the exact difference:</p>
+        <h3><code>String</code> vs. <code>&amp;str</code> (String Slices)</h3>
         <table class="syntax-table">
           <thead>
             <tr>
               <th>Type</th>
-              <th>What it is &amp; when to use it</th>
+              <th>When to use it</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>String</code></td>
-              <td><strong>Owned</strong>, growable UTF-8 text stored on the heap. Use it when a struct or variable needs to own or modify the text.</td>
+              <td><strong>Owned</strong>, growable heap text. Use when a struct or variable owns or edits the text.</td>
             </tr>
             <tr>
               <td><code>&amp;str</code></td>
-              <td><strong>Borrowed string slice</strong>: a lightweight read-only view pointing to part (or all) of some UTF-8 text. String literals like <code>"hello"</code> are already <code>&amp;str</code>, and <code>&amp;my_string</code> automatically works wherever <code>&amp;str</code> is expected! That is why The Rust Book recommends taking <code>s: &amp;str</code> instead of <code>s: &amp;String</code> in function parameters.</td>
+              <td><strong>Borrowed slice</strong> viewing part or all of some text with zero copying. Prefer <code>&amp;str</code> in function parameters because both <code>"literals"</code> and <code>&amp;String</code> work automatically.</td>
             </tr>
           </tbody>
         </table>
@@ -264,6 +288,14 @@ add_exclamation(&amp;mut greeting);</code></pre>
             </button>
           </div>
           <pre><code>let first: &amp;str = &amp;phrase[0..5];</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Borrow read-only with <code>&amp;x</code>; borrow mutably with <code>&amp;mut x</code>.</li>
+            <li>Prefer <code>&amp;str</code> over <code>&amp;String</code> for read-only text parameters.</li>
+          </ul>
         </div>
       `,
       challenges: [

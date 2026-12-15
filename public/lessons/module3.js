@@ -48,45 +48,46 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Chapter 5 of The Rust Book introduces <strong>structs</strong> (short for structures). Tuples let you group values together, but you have to remember whether index <code>.0</code> was width or height. A <code>struct</code> gives your custom type a clear name and gives every field its own clear name.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How to group named fields into a custom <code>struct</code>.</li>
+            <li>How <code>#[derive(Debug)]</code> and <code>{:?}</code> print structs.</li>
+            <li>How <code>impl</code> attaches methods (<code>&amp;self</code>) and constructors (<code>Self</code>).</li>
+          </ul>
+        </div>
 
-        <h3>1. Defining and Creating a <code>struct</code></h3>
-        <p>Here is the exact <code>Rectangle</code> example from Chapter 5.2 of The Rust Book:</p>
-        <pre><code>struct Rectangle {
+        <p>Chapter 5 of The Rust Book introduces <strong>structs</strong>. Unlike tuples where you memorize <code>.0</code> and <code>.1</code>, a <code>struct</code> gives your type a clear name and names every field.</p>
+
+        <h3>Defining &amp; Printing a <code>struct</code></h3>
+        <pre><code>#[derive(Debug)]
+struct Rectangle {
     width: u32,
     height: u32,
-}
+}</code></pre>
+        <p>Read fields with dot notation (<code>rect.width</code>). To modify any field, mark the whole variable <code>let mut</code>.</p>
 
-let rect = Rectangle {
-    width: 30,
-    height: 50,
-};</code></pre>
-        <p>You read fields using a dot: <code>rect.width</code> and <code>rect.height</code>. If you want to change a field later, the entire struct variable must be declared mutable (<code>let mut rect = ...</code>); Rust does not mark individual fields mutable.</p>
+        <div class="callout pitfall">
+          <strong>Common Pitfall: Printing Custom Structs</strong>
+          <code>println!("{}", rect);</code> fails on a new struct. Add <code>#[derive(Debug)]</code> above the struct and use <code>{:?}</code> instead!
+        </div>
 
-        <h3>2. Printing Structs with <code>#[derive(Debug)]</code> and <code>{:?}</code></h3>
-        <p>If you try <code>println!("{}", rect);</code> on a brand new struct, <code>rustc</code> stops and explains that <code>Rectangle</code> does not implement <code>Display</code> (because there are many possible ways someone might want a custom struct displayed to end users). For quick developer inspection, Rust gives you a built-in attribute:</p>
-        <ul>
-          <li>Write <code>#[derive(Debug)]</code> on the line directly above <code>struct Rectangle</code>.</li>
-          <li>Use <code>{:?}</code> (or <code>{:#?}</code> for pretty multi-line output) inside <code>println!</code>.</li>
-        </ul>
-
-        <h3>3. Attaching Methods and Constructors with <code>impl</code></h3>
-        <p>An <code>impl</code> (implementation) block attaches functions directly to your struct:</p>
+        <h3>Methods &amp; Constructors with <code>impl</code></h3>
         <table class="syntax-table">
           <thead>
             <tr>
-              <th>Syntax inside <code>impl</code></th>
+              <th>Inside <code>impl</code></th>
               <th>How it works</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>fn area(&amp;self) -&gt; u32</code></td>
-              <td>A <strong>method</strong>. <code>&amp;self</code> is shorthand for <code>self: &amp;Self</code> and borrows the struct instance you called the method on (like <code>rect.area()</code>). Use <code>&amp;mut self</code> if the method needs to modify fields.</td>
+              <td><strong>Method:</strong> borrows the instance (<code>rect.area()</code>). Use <code>&amp;mut self</code> to edit fields.</td>
             </tr>
             <tr>
               <td><code>fn new(...) -&gt; Self</code></td>
-              <td>An <strong>associated function</strong> (no <code>self</code> parameter). Inside an <code>impl</code> block, capital <code>Self</code> is an alias for the struct type itself (<code>Rectangle</code>). You call associated functions with two colons: <code>Rectangle::square(10)</code>, just like <code>String::from("hi")</code>!</td>
+              <td><strong>Associated function:</strong> no <code>self</code> parameter. Called with <code>::</code> like <code>Rectangle::square(10)</code>.</td>
             </tr>
           </tbody>
         </table>
@@ -100,6 +101,14 @@ let rect = Rectangle {
           </div>
           <pre><code>let rect = Rectangle { width: 30, height: 50 };
 println!("rect area: {}", rect.area());</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Define fields with <code>struct Name { field: Type }</code>.</li>
+            <li>Attach methods in <code>impl Name { fn m(&amp;self) { ... } }</code>.</li>
+          </ul>
         </div>
       `,
       challenges: [
@@ -302,22 +311,19 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Where a <code>struct</code> groups fields that all exist together (a rectangle has a width <em>and</em> a height), an <strong>enum</strong> (enumeration) in Chapter 6 of The Rust Book lets you say a value is <strong>one of a fixed set of possible variants</strong> (for example, a traffic light is Red, Yellow, <em>or</em> Green, never all three at once).</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How <code>enum</code> represents one choice out of a fixed set of variants.</li>
+            <li>How exhaustive <code>match</code> and <code>_</code> prevent missed cases.</li>
+            <li>How <code>Option&lt;T&gt;</code> (<code>Some</code> / <code>None</code>) replaces <code>null</code> safely.</li>
+          </ul>
+        </div>
 
-        <h3>1. Defining an <code>enum</code> and Attaching Data</h3>
-        <p>You access enum variants with double colons <code>::</code>, such as <code>Coin::Penny</code>. Even better, Rust enum variants can hold data right inside them:</p>
-        <pre><code>enum IpAddr {
-    V4(u8, u8, u8, u8),
-    V6(String),
-}
-let home = IpAddr::V4(127, 0, 0, 1);</code></pre>
+        <p>In Chapter 6 of The Rust Book, an <code>enum</code> lets you say a value is <strong>one of several possible variants</strong> (for example, Red, Yellow, <em>or</em> Green). Access variants with double colons like <code>Coin::Penny</code>.</p>
 
-        <h3>2. Exhaustive Pattern Matching with <code>match</code></h3>
-        <p><code>match</code> compares a value against a list of patterns from top to bottom and runs the code after <code>=&gt;</code> for the first pattern that matches:</p>
-        <ul>
-          <li>Each line inside <code>match</code> is called an <strong>arm</strong>: <code>Pattern =&gt; Expression,</code>.</li>
-          <li><strong>Exhaustiveness:</strong> <code>rustc</code> checks at compile time that you covered <em>every</em> possible variant! If you forget <code>Coin::Quarter</code>, your code will not compile. You can use the wildcard underscore <code>_ =&gt; ...</code> at the bottom as a catch-all for "any other value".</li>
-        </ul>
+        <h3>Exhaustive Pattern Matching with <code>match</code></h3>
+        <p>Each line inside <code>match</code> is an arm (<code>Pattern =&gt; Result,</code>). <code>rustc</code> verifies at compile time that you handled <em>every</em> variant. Use <code>_ =&gt; ...</code> as a catch-all arm.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -334,13 +340,9 @@ let home = IpAddr::V4(127, 0, 0, 1);</code></pre>
 }</code></pre>
         </div>
 
-        <h3>3. Why Rust Has No <code>null</code>: Meet <code>Option&lt;T&gt;</code></h3>
-        <p>In many languages, any variable can secretly be <code>null</code>, causing runtime crashes when you try to use it. Rust has <strong>no <code>null</code> value</strong>. Instead, its standard library defines a built-in enum called <code>Option&lt;T&gt;</code> (where <code>&lt;T&gt;</code> means it can wrap any type, like <code>Option&lt;i32&gt;</code> or <code>Option&lt;String&gt;</code>):</p>
-        <pre><code>enum Option&lt;T&gt; {
-    Some(T), // A value is present
-    None,    // No value is present
-}</code></pre>
-        <p>Because <code>Option&lt;i32&gt;</code> and <code>i32</code> are different types, <code>rustc</code> forces you to check whether a value is <code>Some(val)</code> or <code>None</code> (using <code>match</code>, <code>if let Some(val) = ...</code>, or <code>.unwrap_or(default)</code>) before using it. Null pointer crashes become impossible!</p>
+        <h3>No <code>null</code> in Rust: Meet <code>Option&lt;T&gt;</code></h3>
+        <p>Rust has no <code>null</code>. Optional values use the built-in enum <code>Option&lt;T&gt;</code>, which is either <code>Some(value)</code> or <code>None</code>.</p>
+        <p>Because <code>Option&lt;i32&gt;</code> is not the same type as <code>i32</code>, you must unpack it with <code>match</code>, <code>if let Some(v) = ...</code>, or <code>.unwrap_or(default)</code> before using it.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -353,6 +355,14 @@ let home = IpAddr::V4(127, 0, 0, 1);</code></pre>
     Some(name) =&gt; println!("Found nickname: {}", name),
     None =&gt; println!("No nickname set"),
 }</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li><code>match</code> must cover every variant (or end with <code>_ =&gt; ...</code>).</li>
+            <li><code>Option&lt;T&gt;</code> is either <code>Some(T)</code> or <code>None</code>.</li>
+          </ul>
         </div>
       `,
       challenges: [
@@ -530,24 +540,23 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Arrays like <code>[i32; 3]</code> cannot grow after they are created. Chapter 8 of The Rust Book introduces heap-allocated <strong>collections</strong> that grow dynamically at runtime: <code>Vec&lt;T&gt;</code> and <code>HashMap&lt;K, V&gt;</code>.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Growable lists with <code>Vec&lt;T&gt;</code>, <code>vec![]</code>, and <code>.push()</code>.</li>
+            <li>Key-value maps with <code>use std::collections::HashMap;</code>.</li>
+            <li>Splitting text lines cleanly with <code>.split_once(':')</code> and <code>.trim()</code>.</li>
+          </ul>
+        </div>
 
-        <h3>1. Growable Lists with <code>Vec&lt;T&gt;</code></h3>
+        <h3>Growable Lists: <code>Vec&lt;T&gt;</code></h3>
         <ul>
-          <li>Create an empty vector with <code>let mut nums: Vec&lt;i32&gt; = Vec::new();</code>, or create one with starting values using the handy macro <code>let mut nums = vec![1, 2, 3];</code>.</li>
-          <li>Add items to the end with <code>nums.push(4);</code>.</li>
-          <li>Read an item safely with <code>nums.get(0)</code>, which returns <code>Option&lt;&amp;T&gt;</code> (<code>Some(&amp;1)</code> or <code>None</code> if out of bounds, preventing crashes!).</li>
-          <li>Loop over a vector without moving ownership away by borrowing it: <code>for n in &amp;nums { ... }</code>.</li>
+          <li>Create with <code>vec![1, 2, 3]</code> or <code>Vec::new()</code>, and append with <code>.push(4)</code>.</li>
+          <li>Loop without moving ownership by borrowing: <code>for n in &amp;nums { ... }</code>.</li>
         </ul>
 
-        <h3>2. Key-Value Dictionaries with <code>HashMap&lt;K, V&gt;</code></h3>
-        <p>Unlike <code>Vec</code> and <code>String</code>, <code>HashMap</code> is not automatically imported into every file, so you bring it into scope at the top of your file with a <code>use</code> statement:</p>
-        <pre><code>use std::collections::HashMap;</code></pre>
-        <ul>
-          <li>Create one with <code>let mut map = HashMap::new();</code>.</li>
-          <li>Store or overwrite a key-value pair with <code>map.insert(key, value);</code>.</li>
-          <li>Look up a key with <code>map.get("key")</code>, which returns <code>Option&lt;&amp;V&gt;</code>.</li>
-        </ul>
+        <h3>Key-Value Maps: <code>HashMap&lt;K, V&gt;</code></h3>
+        <p>Import <code>HashMap</code> at the top of your file with <code>use std::collections::HashMap;</code>. Insert entries with <code>.insert(key, val)</code> and look them up safely with <code>.get("key")</code> (which returns <code>Option&lt;&amp;V&gt;</code>).</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -560,13 +569,19 @@ fn main() {
 scores.insert(String::from("Blue"), 10);</code></pre>
         </div>
 
-        <h3>3. Handy String Helpers for Parsing Text</h3>
-        <p>When working with collections of text, three standard <code>&amp;str</code> methods show up constantly in Rust:</p>
+        <h3>Handy String Helpers</h3>
         <ul>
-          <li><code>line.split_once(':')</code> splits a string at the <em>first</em> <code>':'</code> and returns <code>Option&lt;(&amp;str, &amp;str)&gt;</code> (for example, <code>"Host: localhost"</code> becomes <code>Some(("Host", " localhost"))</code>).</li>
-          <li><code>s.trim()</code> strips spaces and newline characters from both ends of a slice.</li>
-          <li><code>s.to_lowercase()</code> returns a new lowercase <code>String</code>.</li>
+          <li><code>line.split_once(':')</code> splits at the <em>first</em> colon and returns <code>Option&lt;(&amp;str, &amp;str)&gt;</code>.</li>
+          <li><code>s.trim()</code> removes surrounding spaces/newlines; <code>s.to_lowercase()</code> returns a lowercase <code>String</code>.</li>
         </ul>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li><code>Vec</code> grows with <code>.push()</code>; <code>HashMap</code> stores pairs with <code>.insert(k, v)</code>.</li>
+            <li>Both <code>vec.get(i)</code> and <code>map.get(k)</code> return <code>Option</code> so lookups never crash.</li>
+          </ul>
+        </div>
       `,
       challenges: [
         {
@@ -720,29 +735,29 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Rust does not use <code>try / catch</code> exceptions. Instead, Chapter 9 of The Rust Book splits errors into two clear categories: <strong>unrecoverable bugs</strong> (<code>panic!</code>) and <strong>recoverable errors</strong> (<code>Result&lt;T, E&gt;</code>).</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Why Rust uses <code>Result&lt;T, E&gt;</code> instead of <code>try / catch</code>.</li>
+            <li>When to use <code>.unwrap()</code> / <code>.expect()</code> vs. proper error handling.</li>
+            <li>How the <code>?</code> operator propagates errors in one character.</li>
+          </ul>
+        </div>
 
-        <h3>1. <code>Result&lt;T, E&gt;</code> Is Just an Enum!</h3>
-        <p>Because you already learned enums in Lesson 7, <code>Result</code> has zero magic. It is a built-in enum with two variants:</p>
+        <h3><code>Result&lt;T, E&gt;</code> Is Just an Enum</h3>
+        <p>Chapter 9 of The Rust Book splits errors into crashes (<code>panic!</code>) and recoverable errors using <code>Result&lt;T, E&gt;</code>:</p>
         <pre><code>enum Result&lt;T, E&gt; {
-    Ok(T),  // Operation succeeded and produced a value of type T
-    Err(E), // Operation failed and produced an error of type E
+    Ok(T),  // Success value
+    Err(E), // Error value
 }</code></pre>
-        <p>For example, parsing text into an integer with <code>"42".parse::&lt;i32&gt;()</code> returns <code>Result&lt;i32, ParseIntError&gt;</code>: <code>Ok(42)</code> for <code>"42"</code>, or <code>Err(...)</code> for <code>"hello"</code>. (The <code>::&lt;i32&gt;</code> syntax is affectionately called the <em>turbofish</em>; it tells <code>.parse()</code> what type you want to parse into.)</p>
 
-        <h3>2. Shortcuts: <code>.unwrap()</code> and <code>.expect("msg")</code></h3>
-        <ul>
-          <li><code>result.unwrap()</code> gives you the value inside <code>Ok(v)</code>, or crashes the thread with <code>panic!</code> if it was <code>Err</code>. Fine in quick tests, dangerous in a server handling untrusted user input!</li>
-          <li><code>result.expect("Failed to bind port")</code> does the same thing, but prints your helpful message if it panics.</li>
-        </ul>
+        <h3>The <code>?</code> Operator</h3>
+        <p>Put <code>?</code> at the end of a call that returns <code>Result</code>: if it is <code>Ok(v)</code>, it unwraps <code>v</code>; if it is <code>Err(e)</code>, it immediately returns <code>Err(e)</code> from the function.</p>
 
-        <h3>3. How the Question Mark Operator (<code>?</code>) Works</h3>
-        <p>Writing a <code>match</code> block after every single fallible call gets repetitive fast. Rust gives you the <code>?</code> operator to put at the end of any expression returning a <code>Result</code> (or <code>Option</code>):</p>
-        <ul>
-          <li>If the value is <code>Ok(v)</code>, <code>?</code> unwraps <code>v</code> and keeps running the function.</li>
-          <li>If the value is <code>Err(e)</code>, <code>?</code> <strong>immediately returns <code>Err(e)</code> out of the current function</strong> to the caller!</li>
-          <li>Important rule: you can only use <code>?</code> inside a function whose own return type is <code>Result</code> (or <code>Option</code>).</li>
-        </ul>
+        <div class="callout pitfall">
+          <strong>Common Pitfall: Using <code>?</code> in <code>fn main()</code></strong>
+          You can only use <code>?</code> inside a function whose own return type is <code>Result</code> (or <code>Option</code>).
+        </div>
 
         <div class="example-box">
           <div class="example-head">
@@ -753,6 +768,14 @@ fn main() {
           </div>
           <pre><code>let q = safe_divide(a, b)?;
 Ok(q * 2)</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Return <code>Ok(val)</code> on success and <code>Err(err)</code> on failure.</li>
+            <li>Use <code>?</code> to forward errors cleanly instead of calling <code>.unwrap()</code> on user input.</li>
+          </ul>
         </div>
       `,
       challenges: [

@@ -24,10 +24,19 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>If you have never written Rust before, start right here. Unlike Python or JavaScript, Rust does not run your code line by line through an interpreter. Instead, a compiler program named <code>rustc</code> reads your <code>.rs</code> source file, checks it for mistakes, and translates it directly into machine code that your computer processor runs natively.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How <code>rustc</code> compiles a <code>.rs</code> file into a native binary.</li>
+            <li>What every symbol in <code>fn main()</code> and <code>println!</code> means.</li>
+            <li>How <code>{}</code> placeholders insert values into printed text.</li>
+          </ul>
+        </div>
+
+        <p>Unlike Python or JavaScript, Rust does not run line by line through an interpreter. A compiler named <code>rustc</code> reads your <code>.rs</code> file, checks it for mistakes, and turns it directly into fast machine code.</p>
 
         <h3>Line-by-Line Syntax Breakdown</h3>
-        <p>Let us look at the classic first program from Chapter 1.2 of <em>The Rust Programming Language</em> (often called The Rust Book):</p>
+        <p>Here is the classic first program from Chapter 1.2 of <em>The Rust Programming Language</em>:</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -42,7 +51,7 @@ fn main() {
 }</code></pre>
         </div>
 
-        <p>Every character here has a specific job:</p>
+        <p>Every symbol here has one clear job:</p>
         <table class="syntax-table">
           <thead>
             <tr>
@@ -53,47 +62,55 @@ fn main() {
           <tbody>
             <tr>
               <td><code>fn</code></td>
-              <td>Short for <strong>function</strong>. It tells Rust you are defining a named block of runnable code.</td>
+              <td>Short for <strong>function</strong>. Starts a named block of runnable code.</td>
             </tr>
             <tr>
               <td><code>main</code></td>
-              <td><code>main</code> is a special name. In every executable Rust program, <code>fn main()</code> is always the very first code that runs.</td>
+              <td>A special entry-point name. <code>fn main()</code> is always the first code that runs.</td>
             </tr>
             <tr>
               <td><code>()</code></td>
-              <td>Parentheses list the inputs (parameters) to the function. Empty <code>()</code> means <code>main</code> takes zero inputs.</td>
+              <td>Lists function inputs (parameters). Empty <code>()</code> means zero inputs.</td>
             </tr>
             <tr>
               <td><code>{ ... }</code></td>
-              <td>Curly brackets wrap the body of the function. Rust requires curly brackets around all function bodies.</td>
+              <td>Curly brackets wrap the body of the function.</td>
             </tr>
             <tr>
               <td><code>println!</code></td>
-              <td>Prints text to the screen followed by a new line. Notice the exclamation mark <code>!</code> at the end: in Rust, <code>!</code> means you are calling a <strong>macro</strong> rather than an ordinary function. Macros generate code at compile time, which allows <code>println!</code> to accept any number of values and check your <code>{}</code> placeholders before the program ever runs.</td>
+              <td>Prints a line of text. The <code>!</code> marks a <strong>macro</strong> (not a normal function), so Rust checks your <code>{}</code> placeholders at compile time.</td>
             </tr>
             <tr>
               <td><code>"Hello"</code></td>
-              <td>Double quotes create a text string. (Single quotes like <code>'a'</code> are strictly for a single character, never a whole word.)</td>
+              <td>Double quotes create text. Single quotes like <code>'a'</code> are only for one character.</td>
             </tr>
             <tr>
               <td><code>{}</code></td>
-              <td>Inside a <code>println!</code> string, empty curly braces act as a fill-in-the-blank slot. Rust replaces <code>{}</code> with the value after the comma, such as <code>7</code>.</td>
+              <td>A placeholder slot inside <code>println!</code> replaced by the value after the comma.</td>
             </tr>
             <tr>
               <td><code>;</code></td>
-              <td>A semicolon marks the end of a statement. Almost every action line in Rust ends with <code>;</code>.</td>
+              <td>Marks the end of a statement.</td>
             </tr>
           </tbody>
         </table>
 
         <h3>How rustc Compiles Your File</h3>
-        <p>When you click <strong>Run</strong> on the right, this playground saves your code to <code>main.rs</code> and runs the official compiler:</p>
-        <pre><code>rustc main.rs --edition=2021 -C opt-level=0 -o main</code></pre>
+        <p>When you click <strong>Run</strong>, this playground saves your code to <code>main.rs</code> and invokes:</p>
+        <pre><code class="no-highlight">rustc main.rs --edition=2021 -C opt-level=0 -o main</code></pre>
         <ul>
-          <li><code>--edition=2021</code> selects the Rust language edition (you can inspect or change flags using the sliders icon above the editor).</li>
-          <li><code>-C opt-level=0</code> compiles quickly with zero optimizations for fast learning feedback. In real releases, <code>-C opt-level=3</code> produces maximum speed binaries.</li>
-          <li><code>-o main</code> names the output executable binary <code>main</code>, which is then executed immediately.</li>
+          <li><code>--edition=2021</code> selects the Rust language edition.</li>
+          <li><code>-C opt-level=0</code> compiles fast with zero optimizations (use <code>3</code> for release speed).</li>
+          <li><code>-o main</code> names the compiled binary executable.</li>
         </ul>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Every executable starts at <code>fn main() { ... }</code>.</li>
+            <li>Use <code>println!("text {}", value);</code> with <code>!</code> and a trailing <code>;</code>.</li>
+          </ul>
+        </div>
       `,
       challenges: [
         {
@@ -205,16 +222,32 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>Chapter 3 of The Rust Book introduces how Rust stores values in variables. Coming from other languages, one rule surprises beginners right away: <strong>variables in Rust are immutable (unchangeable) by default.</strong></p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>Why variables are immutable by default and when to add <code>mut</code>.</li>
+            <li>How shadowing and <code>const</code> differ from mutable variables.</li>
+            <li>Core scalar types (<code>i32</code>, <code>u16</code>, <code>usize</code>, <code>bool</code>), tuples, and arrays.</li>
+          </ul>
+        </div>
 
-        <h3>1. Creating Variables with <code>let</code> and <code>let mut</code></h3>
-        <p>When you write <code>let x = 5;</code>, you bind the name <code>x</code> to the value <code>5</code>. If you later write <code>x = 6;</code>, <code>rustc</code> stops and refuses to compile. Why? Because if one part of your code assumes a value never changes, another part cannot accidentally overwrite it.</p>
-        <p>When you actually want a variable to change, you add the keyword <code>mut</code> (short for mutable) right after <code>let</code>:</p>
-        <pre><code>let mut x = 5;
-x = 6; // Works!</code></pre>
+        <p>In Chapter 3 of The Rust Book, one rule stands out right away: <strong>variables in Rust are immutable (unchangeable) by default.</strong> If you want a variable to change later, you opt in explicitly with <code>mut</code>.</p>
 
-        <h3>2. Shadowing vs. <code>mut</code></h3>
-        <p>Rust also lets you declare a new variable with the same name as a previous variable by writing <code>let</code> again. The Rust Book calls this <strong>shadowing</strong>. Unlike <code>mut</code>, shadowing even lets you change the data type (for example, turning a string <code>"   "</code> into its numeric length <code>3</code>).</p>
+        <div class="compare-grid">
+          <div class="compare-card bad">
+            <div class="compare-head"><i class="ph ph-x-circle"></i> Won't compile</div>
+            <pre><code>let x = 5;
+x = 6; // Error: immutable!</code></pre>
+          </div>
+          <div class="compare-card good">
+            <div class="compare-head"><i class="ph ph-check-circle"></i> Compiles</div>
+            <pre><code>let mut x = 5;
+x = 6; // Allowed with mut</code></pre>
+          </div>
+        </div>
+
+        <h3>Shadowing vs. <code>mut</code></h3>
+        <p>Writing <code>let</code> again with the same variable name creates a brand new variable, called <strong>shadowing</strong>. Unlike <code>mut</code>, shadowing even lets you change the data type (for example, turning <code>"   "</code> into its length <code>3</code>).</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -230,44 +263,38 @@ let spaces = "   ";
 let spaces = spaces.len(); // Shadowing with a new let</code></pre>
         </div>
 
-        <h3>3. Constants (<code>const</code>)</h3>
-        <p>Constants are values that are permanently immutable and known before the program runs. You declare them with <code>const</code> instead of <code>let</code>, write their names in <code>SCREAMING_SNAKE_CASE</code>, and you <strong>must</strong> write their data type after a colon (like <code>const MAX_USERS: u32 = 100;</code>).</p>
+        <h3>Constants (<code>const</code>)</h3>
+        <p>Constants are permanently immutable values known at compile time. Write them in <code>SCREAMING_SNAKE_CASE</code> and always include a type annotation, like <code>const MAX_USERS: u32 = 100;</code>.</p>
 
-        <h3>4. Rust's Core Data Types</h3>
-        <p>Rust is statically typed, meaning the compiler must know the type of every variable at compile time. Often Rust infers the type automatically, or you can write it explicitly as <code>let name: Type = value;</code>.</p>
+        <h3>Core Data Types</h3>
+        <p>Rust is statically typed, so <code>rustc</code> knows every variable's type before running. You can let Rust infer the type, or annotate it as <code>let name: Type = value;</code>.</p>
         <table class="syntax-table">
           <thead>
             <tr>
-              <th>Category</th>
-              <th>Common Types</th>
-              <th>Plain-English Explanation</th>
+              <th>Type</th>
+              <th>What it stores</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Signed Integers</td>
-              <td><code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code></td>
-              <td>Whole numbers that can be negative or positive. <code>i32</code> is Rust's default integer type.</td>
+              <td><code>i32</code>, <code>i64</code></td>
+              <td>Signed whole numbers (negative or positive). <code>i32</code> is the default.</td>
             </tr>
             <tr>
-              <td>Unsigned Integers</td>
-              <td><code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code>, <code>usize</code></td>
-              <td>Whole numbers <code>0</code> and above (never negative). <code>u8</code> is a single byte (0 to 255). <code>u16</code> goes from 0 to 65,535 (the exact range of network port numbers). <code>usize</code> matches your CPU pointer size and is used for collection lengths and array indexes.</td>
+              <td><code>u8</code>, <code>u16</code>, <code>usize</code></td>
+              <td>Unsigned whole numbers (<code>0</code> and up). <code>u16</code> (0 to 65,535) fits TCP ports; <code>usize</code> is used for lengths and array indexes.</td>
             </tr>
             <tr>
-              <td>Decimals &amp; Booleans</td>
               <td><code>f64</code>, <code>bool</code>, <code>char</code></td>
-              <td><code>f64</code> stores decimal numbers like <code>3.14</code>. <code>bool</code> is <code>true</code> or <code>false</code>. <code>char</code> is one character in single quotes like <code>'R'</code>.</td>
+              <td>Decimals (<code>3.14</code>), booleans (<code>true</code>/<code>false</code>), and single characters (<code>'A'</code>).</td>
             </tr>
             <tr>
-              <td>Tuples</td>
-              <td><code>(i32, bool)</code></td>
-              <td>Groups a fixed number of values of mixed types. Access items by dot and position index: <code>pair.0</code>, <code>pair.1</code>, or unpack them with <code>let (a, b) = pair;</code>.</td>
+              <td><code>(&amp;str, u8)</code></td>
+              <td><strong>Tuple</strong>: fixed group of mixed types. Access with <code>pair.0</code>, <code>pair.1</code>.</td>
             </tr>
             <tr>
-              <td>Arrays</td>
-              <td><code>[i32; 4]</code></td>
-              <td>Fixed-size list where every item has the same type. Read items with square brackets starting at zero: <code>arr[0]</code>.</td>
+              <td><code>[i32; 3]</code></td>
+              <td><strong>Array</strong>: fixed-size list of one type. Access with <code>arr[0]</code>.</td>
             </tr>
           </tbody>
         </table>
@@ -281,6 +308,15 @@ let spaces = spaces.len(); // Shadowing with a new let</code></pre>
           </div>
           <pre><code>let person: (&amp;str, u8) = ("Alice", 25);
 let primes: [i32; 3] = [2, 3, 5];</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li><code>let x = 5;</code> is immutable; <code>let mut x = 5;</code> can be reassigned.</li>
+            <li><code>const NAME: Type = val;</code> requires an explicit type.</li>
+            <li>Tuples use dot indexes (<code>t.0</code>); arrays use brackets (<code>a[0]</code>).</li>
+          </ul>
         </div>
       `,
       challenges: [
@@ -405,21 +441,17 @@ fn main() {
         },
       ],
       contentHtml: `
-        <p>In Chapters 3.3 and 3.5 of The Rust Book, you learn how to organize code into functions and make decisions with <code>if</code> and loops. One particular rule in Chapter 3.3 is essential to feeling comfortable reading Rust: <strong>Statements versus Expressions</strong>.</p>
+        <div class="tldr-box">
+          <span class="tldr-label">What You'll Learn</span>
+          <ul>
+            <li>How to write function parameters and return types with <code>-&gt;</code>.</li>
+            <li>Why omitting the final semicolon <code>;</code> returns a value.</li>
+            <li>How <code>if / else</code> expressions and <code>for</code>, <code>while</code>, and <code>loop</code> work.</li>
+          </ul>
+        </div>
 
-        <h3>1. Function Parameters and Return Types</h3>
-        <p>When you define a function that takes inputs, Rust requires you to write the type of every parameter after a colon. If the function gives back an answer, you write an arrow <code>-&gt;</code> followed by the return type:</p>
-        <pre><code>fn plus_one(x: i32) -&gt; i32 {
-    x + 1
-}</code></pre>
-
-        <h3>2. The Semicolon Rule: Statements vs. Expressions</h3>
-        <p>Look closely at <code>x + 1</code> above. Why is there <strong>no semicolon</strong> at the end of that line?</p>
-        <ul>
-          <li>A <strong>statement</strong> performs an action and does <em>not</em> produce a value (for example, <code>let y = 6;</code>).</li>
-          <li>An <strong>expression</strong> evaluates to a value (for example, <code>5 + 6</code>, or a block <code>{ ... }</code>).</li>
-          <li><strong>Crucial rule:</strong> In Rust, the final expression inside a function or block is automatically returned <em>only if it has no semicolon</em>. If you put a semicolon at the end (<code>x + 1;</code>), you turn that expression into a statement that returns nothing (written <code>()</code> in Rust, called the unit type), and <code>rustc</code> will tell you the return type does not match! You can still use <code>return x + 1;</code> early in a function, but omitting the semicolon on the last line is idiomatic Rust.</li>
-        </ul>
+        <h3>Function Parameters &amp; Return Types</h3>
+        <p>Every parameter in a Rust function must declare its type after a colon. If the function returns a value, write <code>-&gt;</code> followed by the return type.</p>
 
         <div class="example-box">
           <div class="example-head">
@@ -433,14 +465,27 @@ fn main() {
 }</code></pre>
         </div>
 
-        <h3>3. <code>if / else</code> Conditions</h3>
-        <p>In Rust, <code>if</code> checks a boolean condition (no parentheses needed around the condition):</p>
-        <ul>
-          <li>The condition <strong>must</strong> be a real <code>bool</code> (<code>true</code> or <code>false</code>). Unlike JavaScript or C, Rust will not automatically treat the number <code>1</code> as <code>true</code>; you write <code>if count != 0</code> explicitly.</li>
-          <li>Because <code>if / else</code> is an expression, you can assign its result directly to a <code>let</code> variable, as long as both branches produce the exact same type!</li>
-        </ul>
+        <h3>The Semicolon Rule: Statements vs. Expressions</h3>
+        <p>A <strong>statement</strong> performs an action and returns nothing (<code>()</code>). An <strong>expression</strong> evaluates to a value. In Rust, the final expression in a block is automatically returned <em>only when it has no trailing semicolon</em>.</p>
 
-        <h3>4. Three Kinds of Loops: <code>loop</code>, <code>while</code>, and <code>for</code></h3>
+        <div class="compare-grid">
+          <div class="compare-card bad">
+            <div class="compare-head"><i class="ph ph-x-circle"></i> Won't compile</div>
+            <pre><code>fn plus_one(x: i32) -&gt; i32 {
+    x + 1; // Semicolon returns ()!
+}</code></pre>
+          </div>
+          <div class="compare-card good">
+            <div class="compare-head"><i class="ph ph-check-circle"></i> Compiles</div>
+            <pre><code>fn plus_one(x: i32) -&gt; i32 {
+    x + 1  // Returns i32
+}</code></pre>
+          </div>
+        </div>
+
+        <h3><code>if / else</code> Expressions &amp; Loops</h3>
+        <p>In Rust, <code>if</code> conditions do not need parentheses and must evaluate to a real <code>bool</code>. Because <code>if / else</code> is an expression, you can assign its result directly to a <code>let</code> variable.</p>
+
         <table class="syntax-table">
           <thead>
             <tr>
@@ -450,16 +495,16 @@ fn main() {
           </thead>
           <tbody>
             <tr>
-              <td><code>for item in collection</code></td>
-              <td>The safest and most common loop in Rust. Works on arrays <code>for n in [10, 20, 30]</code> and number ranges like <code>1..4</code> (1, 2, 3) or <code>1..=4</code> (1, 2, 3, 4).</td>
+              <td><code>for x in 1..=4</code></td>
+              <td>Safest and most common loop. <code>1..4</code> is 1, 2, 3; <code>1..=4</code> includes 4.</td>
             </tr>
             <tr>
-              <td><code>while condition</code></td>
-              <td>Keeps repeating as long as a boolean condition remains <code>true</code>.</td>
+              <td><code>while cond</code></td>
+              <td>Repeats while a boolean condition stays <code>true</code>.</td>
             </tr>
             <tr>
               <td><code>loop { ... }</code></td>
-              <td>Repeats forever until your code hits <code>break;</code>. Useful for server loops that wait continuously for incoming clients.</td>
+              <td>Repeats forever until <code>break;</code>. Used for server accept loops.</td>
             </tr>
           </tbody>
         </table>
@@ -475,6 +520,15 @@ fn main() {
 for step in 1..=3 {
     println!("Step {}", step);
 }</code></pre>
+        </div>
+
+        <div class="recap-box">
+          <span class="tldr-label">Quick Recap</span>
+          <ul>
+            <li>Function signature: <code>fn name(param: Type) -&gt; ReturnType { expr }</code>.</li>
+            <li>No semicolon on the final expression returns it.</li>
+            <li><code>for n in 1..=5</code> loops inclusively from 1 through 5.</li>
+          </ul>
         </div>
       `,
       challenges: [
