@@ -76,7 +76,8 @@ async function handleRun(req, res) {
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'rust-learn-'));
   const srcPath = path.join(tmpDir, 'main.rs');
-  const binPath = path.join(tmpDir, 'main_bin');
+  const binName = process.platform === 'win32' ? 'main_bin.exe' : 'main_bin';
+  const binPath = path.join(tmpDir, binName);
 
   try {
     await fs.writeFile(srcPath, code, 'utf-8');
@@ -164,6 +165,11 @@ async function handleRun(req, res) {
       stderr = err.stderr || '';
       timedOut = Boolean(err.killed);
       exitCode = typeof err.code === 'number' ? err.code : 1;
+      // Spawn failures (e.g. binary rotated/locked/not found) have no stdout/stderr,
+      // so surface the system error instead of showing a silent "(No output)".
+      if (!stdout && !stderr && err.message) {
+        stderr = err.message;
+      }
       if (timedOut) {
         stderr += '\n[Execution timed out after 5 seconds]';
       }
